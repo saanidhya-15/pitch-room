@@ -27,6 +27,7 @@ const MAX_ARCHETYPE_LEN = 64;
 const TOP_LIMIT = 50;
 const RATE_LIMIT_MAX_PER_HOUR = 10;
 const RATE_LIMIT_WINDOW_SECONDS = 3600;
+const PLAYER_ID_PATTERN = /^[a-zA-Z0-9_-]{8,64}$/;
 
 const PROFANITY_REGEX =
   /\b(fuck\w*|shit\w*|bitch\w*|asshole\w*|bastard\w*|cunt\w*|dick\w*|cock\w*|pussy\w*|slut\w*|whore\w*|faggot\w*|nigger\w*|nigga\w*|retard\w*|chutiya\w*|madarchod\w*|bhenchod\w*|bhosd\w*|gandu\w*|randi\w*)\b/gi;
@@ -54,9 +55,20 @@ function getLeaderboardKey(mode: FundMode): string {
   return mode === 'full' ? 'lb:full' : 'lb:quick';
 }
 
+function getRunsHashKey(mode: FundMode): string {
+  return mode === 'full' ? 'lb:full:runs' : 'lb:quick:runs';
+}
+
 function parseMode(raw: unknown): FundMode | null {
   if (raw === 'quick' || raw === 'full') return raw;
   return null;
+}
+
+function parsePlayerId(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!PLAYER_ID_PATTERN.test(trimmed)) return null;
+  return trimmed;
 }
 
 function sanitizeText(raw: unknown, maxLen: number, fallback: string): string {
@@ -87,14 +99,11 @@ function getClientIp(request: Request): string {
   return 'unknown';
 }
 
-function generateRunId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function parseStoredRun(item: unknown): StoredRun | null {
+function parseStoredRun(
+  item: unknown,
+  fallbackId?: string,
+  fallbackMode?: FundMode,
+): StoredRun | null {
   let obj: unknown = item;
   if (typeof item === 'string') {
     try {
@@ -105,9 +114,10 @@ function parseStoredRun(item: unknown): StoredRun | null {
   }
   if (!obj || typeof obj !== 'object') return null;
   const r = obj as Record<string, unknown>;
-  const mode = parseMode(r.mode);
+  const mode = parseMode(r.mode) ?? fallbackMode ?? null;
+  const id = typeof r.id === 'string' && r.id ? r.id : fallbackId;
   if (
-    typeof r.id !== 'string' ||
+    !id ||
     typeof r.fundName !== 'string' ||
     typeof r.irr !== 'number' ||
     !Number.isFinite(r.irr) ||
@@ -121,7 +131,7 @@ function parseStoredRun(item: unknown): StoredRun | null {
     return null;
   }
   return {
-    id: r.id,
+    id,
     fundName: r.fundName,
     irr: r.irr,
     moic: r.moic,
@@ -146,15 +156,32 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const key = getLeaderboardKey(mode);
-    const [rawEntries, total] = await Promise.all([
-      redis.zrange(key, 0, TOP_LIMIT - 1, { rev: true }),
+    const runsKey = getRunsHashKey(mode);
+    const [rawMembers, total] = await Promise.all([
+      redis.zrange<unknown[]>(key, 0, TOP_LIMIT - 1, { rev: true }),
       redis.zcard(key),
     ]);
 
+    const members = Array.isArray(rawMembers) ? rawMembers : [];
+    const playerIds = members.filter(
+      (m): m is string => typeof m === 'string' && m.length > 0,
+    );
+
+    const rawRuns =
+      playerIds.length > 0
+        ? await redis.hmget<Record<string, unknown>>(runsKey, ...playerIds)
+        : null;
+
     const entries: StoredRun[] = [];
-    if (Array.isArray(rawEntries)) {
-      for (const item of rawEntries) {
-        const parsed = parseStoredRun(item);
+    for (const member of members) {
+      if (typeof member === 'string') {
+        const hashValue = rawRuns ? rawRuns[member] : undefined;
+        const parsed =
+          parseStoredRun(hashValue, member, mode) ??
+          parseStoredRun(member, undefined, mode);
+        if (parsed) entries.push(parsed);
+      } else {
+        const parsed = parseStoredRun(member, undefined, mode);
         if (parsed) entries.push(parsed);
       }
     }
@@ -203,6 +230,11 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ error: 'Invalid JSON payload' }, 400);
   }
 
+  const playerId = parsePlayerId(body.playerId);
+  if (!playerId) {
+    return jsonResponse({ error: 'Invalid playerId' }, 400);
+  }
+
   const mode = parseMode(body.mode);
   if (!mode) {
     return jsonResponse({ error: 'Invalid mode. Use "quick" or "full".' }, 400);
@@ -230,7 +262,7 @@ export async function POST(request: Request): Promise<Response> {
     : new Date().toISOString().slice(0, 10);
 
   const entry: StoredRun = {
-    id: generateRunId(),
+    id: playerId,
     fundName,
     irr,
     moic,
@@ -242,12 +274,35 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const key = getLeaderboardKey(mode);
-    const serialized = JSON.stringify(entry);
+    const runsKey = getRunsHashKey(mode);
 
-    await redis.zadd(key, { score: irr, member: serialized });
+    const prevScoreRaw: unknown = await redis.zscore(key, playerId);
+    const prevScoreNum =
+      typeof prevScoreRaw === 'number'
+        ? prevScoreRaw
+        : typeof prevScoreRaw === 'string' && prevScoreRaw.trim() !== ''
+          ? Number(prevScoreRaw)
+          : NaN;
+    const prevScore = Number.isFinite(prevScoreNum) ? prevScoreNum : null;
+
+    const isFirstRun = prevScore === null;
+    const isNewBest = isFirstRun || irr > prevScore;
+    const bestIrr = isNewBest ? irr : prevScore;
+
+    if (isFirstRun) {
+      await Promise.all([
+        redis.zadd(key, { score: irr, member: playerId }),
+        redis.hset(runsKey, { [playerId]: JSON.stringify(entry) }),
+      ]);
+    } else if (isNewBest) {
+      await Promise.all([
+        redis.zadd(key, { gt: true }, { score: irr, member: playerId }),
+        redis.hset(runsKey, { [playerId]: JSON.stringify(entry) }),
+      ]);
+    }
 
     const [revRank, total] = await Promise.all([
-      redis.zrevrank(key, serialized),
+      redis.zrevrank(key, playerId),
       redis.zcard(key),
     ]);
 
@@ -255,7 +310,7 @@ export async function POST(request: Request): Promise<Response> {
     if (typeof revRank === 'number') {
       rank = revRank + 1;
     } else {
-      const higherCount = await redis.zcount(key, `(${irr}`, '+inf');
+      const higherCount = await redis.zcount(key, `(${bestIrr}`, '+inf');
       rank = (typeof higherCount === 'number' ? higherCount : 0) + 1;
     }
 
@@ -263,6 +318,8 @@ export async function POST(request: Request): Promise<Response> {
       {
         rank,
         total: typeof total === 'number' ? total : rank,
+        isNewBest,
+        bestIrr,
       },
       201,
     );

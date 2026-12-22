@@ -135,6 +135,8 @@ export class PitchRoomUI {
   private liveStakeLabel = document.getElementById('live-stake-label')!;
   private chequeSlider = document.getElementById('cheque-slider') as HTMLInputElement;
   private chequeNumber = document.getElementById('cheque-number') as HTMLInputElement;
+  private chequeCapLabel = document.getElementById('cheque-cap-label')!;
+  private chequeCapNote = document.getElementById('cheque-cap-note')!;
   private btnChequeBack = document.getElementById('btn-cheque-back') as HTMLButtonElement;
   private btnConfirmCheque = document.getElementById('btn-confirm-cheque') as HTMLButtonElement;
 
@@ -378,7 +380,8 @@ export class PitchRoomUI {
     this.btnConfirmCheque.addEventListener('click', () => {
       if (!this.activeDeal) return;
       const amt = this.getClampedCheque();
-      if (amt < this.activeDeal.minChequeM || amt > this.currentRemainingFundM) {
+      const { maxM } = this.getChequeCap();
+      if (amt < this.activeDeal.minChequeM || amt > maxM) {
         return;
       }
       this.handlers.onConfirmCheque(amt);
@@ -390,6 +393,7 @@ export class PitchRoomUI {
       if (Number.isFinite(stopVal)) {
         this.currentChequeM = round3(stopVal);
         this.chequeNumber.value = this.formatChequeInput(this.currentChequeM);
+        this.showChequeCapNote(null);
         this.updateLiveStake();
       }
     });
@@ -397,6 +401,18 @@ export class PitchRoomUI {
     this.chequeNumber.addEventListener('input', () => {
       const val = parseFloat(this.chequeNumber.value);
       if (Number.isFinite(val)) {
+        const { maxM, cappedByRound } = this.getChequeCap();
+        if (val > maxM + 0.0005) {
+          this.currentChequeM = maxM;
+          this.chequeNumber.value = this.formatChequeInput(maxM);
+          this.chequeSlider.value = String(this.findNearestSliderIndex(maxM));
+          this.showChequeCapNote(
+            cappedByRound ? "Can't invest more than the round size." : null,
+          );
+          this.updateLiveStake();
+          return;
+        }
+        this.showChequeCapNote(null);
         const clamped = this.clampCheque(val);
         this.currentChequeM = clamped;
         this.chequeSlider.value = String(this.findNearestSliderIndex(clamped));
@@ -406,6 +422,10 @@ export class PitchRoomUI {
 
     this.chequeNumber.addEventListener('blur', () => {
       const val = parseFloat(this.chequeNumber.value);
+      const { maxM, cappedByRound } = this.getChequeCap();
+      if (Number.isFinite(val) && val > maxM + 0.0005 && cappedByRound) {
+        this.showChequeCapNote("Can't invest more than the round size.");
+      }
       const clamped = this.clampCheque(Number.isFinite(val) ? val : this.currentChequeM);
       this.currentChequeM = clamped;
       this.chequeNumber.value = this.formatChequeInput(clamped);
@@ -592,6 +612,7 @@ export class PitchRoomUI {
           this.currentChequeM = round3(next);
           this.chequeSlider.value = String(nextIdx);
           this.chequeNumber.value = this.formatChequeInput(this.currentChequeM);
+          this.showChequeCapNote(null);
           this.updateLiveStake();
         }
         return;
@@ -639,11 +660,33 @@ export class PitchRoomUI {
     return bestIdx;
   }
 
+  private getChequeCap(): { maxM: number; cappedByRound: boolean } {
+    if (!this.activeDeal) {
+      return { maxM: round3(this.currentRemainingFundM), cappedByRound: false };
+    }
+    const roundSize = this.activeDeal.roundSizeM;
+    const cashLeft = this.currentRemainingFundM;
+    const cappedByRound = roundSize <= cashLeft;
+    const rawMax = Math.min(roundSize, cashLeft);
+    const maxM = round3(Math.max(this.activeDeal.minChequeM, rawMax));
+    return { maxM, cappedByRound };
+  }
+
+  private showChequeCapNote(msg: string | null): void {
+    if (msg) {
+      this.chequeCapNote.textContent = msg;
+      this.chequeCapNote.classList.remove('hidden');
+    } else {
+      this.chequeCapNote.textContent = '';
+      this.chequeCapNote.classList.add('hidden');
+    }
+  }
+
   private clampCheque(raw: number): number {
     if (!this.activeDeal) return round3(raw);
     const min = this.activeDeal.minChequeM;
-    const max = Math.max(min, this.currentRemainingFundM);
-    return round3(Math.max(min, Math.min(max, raw)));
+    const { maxM } = this.getChequeCap();
+    return round3(Math.max(min, Math.min(maxM, raw)));
   }
 
   private getClampedCheque(): number {
@@ -779,13 +822,13 @@ export class PitchRoomUI {
     }
 
     if (data.entries.length === 0) {
-      this.lbStatusBanner.textContent = `${modeLabel} • 0 funds ranked`;
+      this.lbStatusBanner.textContent = `${modeLabel} • 0 players ranked`;
       this.lbStatusBanner.classList.remove('hidden', 'unavailable');
       this.homeLbList.innerHTML = `<div class="news-quiet">No global runs yet for ${modeLabel}. Finish a run to claim #1!</div>`;
       return;
     }
 
-    this.lbStatusBanner.textContent = `${modeLabel} • Top ${data.entries.length} of ${data.total.toLocaleString('en-US')} funds`;
+    this.lbStatusBanner.textContent = `${modeLabel} • Top ${data.entries.length} of ${data.total.toLocaleString('en-US')} players`;
     this.lbStatusBanner.classList.remove('hidden', 'unavailable');
     this.homeLbList.innerHTML = data.entries
       .map(
@@ -1227,7 +1270,7 @@ export class PitchRoomUI {
 
     const canAfford = this.currentRemainingFundM >= deal.minChequeM;
     const min = deal.minChequeM;
-    const max = Math.max(min, this.currentRemainingFundM);
+    const { maxM: max, cappedByRound } = this.getChequeCap();
 
     // Build piecewise USD slider stops ($50K up to $1M, $250K up to $10M, $1M above $10M)
     this.chequeSliderStops = buildChequeSliderStops(min, max);
@@ -1247,6 +1290,10 @@ export class PitchRoomUI {
     this.chequeRangeLabel.textContent = canAfford
       ? `Min ${formatUsd(min)} • Max ${formatUsd(max)}`
       : `Need ${formatUsd(min)} (Cash ${formatUsd(this.currentRemainingFundM)})`;
+    this.chequeCapLabel.textContent = cappedByRound
+      ? `Max: ${formatUsd(deal.roundSizeM)} (full round)`
+      : `Max: ${formatUsd(this.currentRemainingFundM)} (cash left)`;
+    this.showChequeCapNote(null);
     this.updateLiveStake();
 
     this.pitchExtraBubbles.classList.add('hidden');
@@ -1549,15 +1596,23 @@ export class PitchRoomUI {
     this.newsFlashModal.classList.remove('hidden');
   }
 
+  private formatGlobalRankHtml(result: SubmitGlobalRunResponse): string {
+    const rankLine = `🏆 #${result.rank.toLocaleString('en-US')} of ${result.total.toLocaleString('en-US')} players`;
+    const subLine = result.isNewBest
+      ? `<div class="global-rank-sub is-new-best">★ New personal best!</div>`
+      : `<div class="global-rank-sub">Your best: ${result.bestIrr.toFixed(1)}% IRR</div>`;
+    return `<div>${rankLine}</div>${subLine}`;
+  }
+
   public updateEndScreenGlobalRank(result: SubmitGlobalRunResponse | null): void {
     const banner = document.getElementById('global-rank-banner');
     if (!banner) return;
     if (!result) {
       banner.classList.add('hidden');
-      banner.textContent = '';
+      banner.innerHTML = '';
       return;
     }
-    banner.textContent = `🏆 You're #${result.rank.toLocaleString('en-US')} of ${result.total.toLocaleString('en-US')} funds`;
+    banner.innerHTML = this.formatGlobalRankHtml(result);
     banner.classList.remove('hidden');
   }
 
@@ -1746,9 +1801,7 @@ export class PitchRoomUI {
       )
       .join('');
 
-    const globalRankText = globalRank
-      ? `🏆 You're #${globalRank.rank.toLocaleString('en-US')} of ${globalRank.total.toLocaleString('en-US')} funds`
-      : '';
+    const globalRankHtml = globalRank ? this.formatGlobalRankHtml(globalRank) : '';
 
     this.endOverlay.innerHTML = `
       <div class="px-box" style="padding:10px;display:flex;flex-direction:column;gap:8px;">
@@ -1756,7 +1809,7 @@ export class PitchRoomUI {
           <div class="newspaper-title">${safeFund}</div>
           <div class="newspaper-sub">${modeLabel} • ${formatUsd(metrics.startingFundM)} FUND</div>
         </div>
-        <div id="global-rank-banner" class="global-rank-banner${globalRank ? '' : ' hidden'}" role="status">${globalRankText}</div>
+        <div id="global-rank-banner" class="global-rank-banner${globalRank ? '' : ' hidden'}" role="status">${globalRankHtml}</div>
         <div class="archetype-badge" style="border-color:${arch.colour};">
           <div class="archetype-icon-box" style="background:${arch.colour};">${arch.icon}</div>
           <div style="min-width:0;">

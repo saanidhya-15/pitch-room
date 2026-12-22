@@ -16,6 +16,7 @@ import {
 } from './finance';
 import {
   DEFAULT_FUND_NAME,
+  getOrCreatePlayerId,
   isFirstRunActive,
   loadFundName,
   loadLeaderboard,
@@ -51,6 +52,7 @@ class PitchRoomController {
   private ui!: PitchRoomUI;
 
   private screen: GameScreen = 'title';
+  private playerId = '';
   private fundName = DEFAULT_FUND_NAME;
   private fundMode: FundMode = 'quick';
   private startingFundM = QUICK_FUND_M;
@@ -88,6 +90,7 @@ class PitchRoomController {
       await document.fonts.ready;
     }
 
+    this.playerId = getOrCreatePlayerId();
     this.fundName = loadFundName();
     this.leaderboard = await loadLeaderboard();
 
@@ -225,7 +228,13 @@ class PitchRoomController {
           const canInvest =
             self.remainingFundM >= deal.minChequeM && self.pitchIndex % 2 === 0;
           const amt = canInvest
-            ? round3(Math.min(self.remainingFundM, Math.max(deal.minChequeM, 3)))
+            ? round3(
+                Math.min(
+                  self.remainingFundM,
+                  deal.roundSizeM,
+                  Math.max(deal.minChequeM, 3),
+                ),
+              )
             : 0;
           self.remainingFundM = round3(self.remainingFundM - amt);
           self.decisions.push({
@@ -454,7 +463,8 @@ class PitchRoomController {
   private handleSendOffer(amountM: number): void {
     if (this.screen !== 'playing' || this.phase !== 'cheque') return;
     const deal = this.currentDeal;
-    if (amountM < deal.minChequeM || amountM > this.remainingFundM) return;
+    const maxAllowed = round3(Math.min(deal.roundSizeM, this.remainingFundM));
+    if (amountM < deal.minChequeM || amountM > maxAllowed) return;
 
     const rival = maybeCreateRivalOffer(
       deal,
@@ -705,6 +715,7 @@ class PitchRoomController {
     const now = new Date();
     const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const result = await submitGlobalRun({
+      playerId: this.playerId || getOrCreatePlayerId(),
       fundName: this.fundName,
       irr: metrics.irrPct,
       moic: metrics.moic,

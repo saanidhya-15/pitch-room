@@ -3,9 +3,47 @@ import { LeaderboardEntry } from './types';
 const LEADERBOARD_KEY = 'pitch_room_leaderboard_usd_v1';
 const LEGACY_LEADERBOARD_KEY = 'pitch_room_leaderboard_v3';
 const FUND_NAME_KEY = 'pitch_room_fund_name_v1';
+const PLAYER_ID_KEY = 'pitch_room_player_id_v1';
 const FIRST_RUN_DONE_KEY = 'pitch_room_first_run_done_v1';
 const MAX_ENTRIES = 10;
 export const DEFAULT_FUND_NAME = 'Pixel Capital';
+
+const PLAYER_ID_PATTERN = /^[a-zA-Z0-9_-]{8,64}$/;
+let cachedPlayerId: string | null = null;
+
+function generatePlayerId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // Fallback below if randomUUID is unavailable
+  }
+  const randPart = () => Math.random().toString(36).slice(2, 10);
+  return `p_${Date.now().toString(36)}_${randPart()}${randPart()}`;
+}
+
+export function getOrCreatePlayerId(): string {
+  if (cachedPlayerId) return cachedPlayerId;
+  try {
+    const stored = window.localStorage.getItem(PLAYER_ID_KEY)?.trim();
+    if (stored && PLAYER_ID_PATTERN.test(stored)) {
+      cachedPlayerId = stored;
+      return stored;
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+
+  const created = generatePlayerId();
+  cachedPlayerId = created;
+  try {
+    window.localStorage.setItem(PLAYER_ID_KEY, created);
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
+  return created;
+}
 
 export type FirstRunTipId = 'pitch' | 'rival' | 'news';
 

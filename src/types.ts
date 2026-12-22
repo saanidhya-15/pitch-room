@@ -261,6 +261,7 @@ export interface GlobalLeaderboardResponse {
 }
 
 export interface SubmitGlobalRunPayload {
+  playerId: string;
   fundName: string;
   irr: number;
   moic: number;
@@ -273,6 +274,8 @@ export interface SubmitGlobalRunPayload {
 export interface SubmitGlobalRunResponse {
   rank: number;
   total: number;
+  isNewBest: boolean;
+  bestIrr: number;
 }
 
 export type GameScreen = 'title' | 'playing' | 'gameover';

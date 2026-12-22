@@ -887,6 +887,25 @@
       user-select: text;
     }
 
+    .cheque-cap-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: -2px;
+    }
+
+    .cheque-cap-label {
+      font-size: 10px;
+      color: #d6c3a5;
+      font-weight: 700;
+    }
+
+    .cheque-cap-note {
+      font-size: 10px;
+      color: #ff9e9e;
+      font-weight: 700;
+    }
+
     .cheque-btn-row {
       display: grid;
       grid-template-columns: 0.7fr 1.6fr;
@@ -1476,6 +1495,10 @@
     }
 
     .global-rank-banner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
       padding: 8px 10px;
       background: #1f4d52;
       color: #fff9eb;
@@ -1484,6 +1507,16 @@
       font-size: 12px;
       font-weight: 700;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .global-rank-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: #d6f5f2;
+    }
+
+    .global-rank-sub.is-new-best {
+      color: #ffe08a;
     }
 
     .modal-card,
@@ -1699,6 +1732,10 @@
                 <input id="cheque-number" class="cheque-num-input" type="number" min="0.25" max="25" step="any" value="0.25" aria-label="Cheque amount in USD millions">
                 <span>M</span>
               </label>
+            </div>
+            <div class="cheque-cap-row">
+              <span id="cheque-cap-label" class="cheque-cap-label">Max: $4M (full round)</span>
+              <span id="cheque-cap-note" class="cheque-cap-note hidden" role="status"></span>
             </div>
             <div class="cheque-btn-row">
               <button id="btn-cheque-back" class="px-btn" type="button">BACK</button>

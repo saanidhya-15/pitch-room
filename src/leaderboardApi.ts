@@ -75,12 +75,12 @@ export async function fetchGlobalLeaderboard(
 
 /**
  * Submits a completed run to the global leaderboard.
- * Returns { rank, total } on success, or null if offline / unreachable / rejected.
+ * Returns { rank, total, isNewBest, bestIrr } on success, or null if offline / unreachable / rejected.
  */
 export async function submitGlobalRun(
   payload: SubmitGlobalRunPayload,
 ): Promise<SubmitGlobalRunResponse | null> {
-  if (payload.dealsCount <= 0) return null;
+  if (payload.dealsCount <= 0 || !payload.playerId) return null;
   try {
     const res = await fetchWithTimeout(API_BASE, {
       method: 'POST',
@@ -101,13 +101,18 @@ export async function submitGlobalRun(
       typeof obj.rank !== 'number' ||
       !Number.isFinite(obj.rank) ||
       typeof obj.total !== 'number' ||
-      !Number.isFinite(obj.total)
+      !Number.isFinite(obj.total) ||
+      typeof obj.isNewBest !== 'boolean' ||
+      typeof obj.bestIrr !== 'number' ||
+      !Number.isFinite(obj.bestIrr)
     ) {
       return null;
     }
     return {
       rank: Math.max(1, Math.round(obj.rank)),
       total: Math.max(1, Math.round(obj.total)),
+      isNewBest: obj.isNewBest,
+      bestIrr: obj.bestIrr,
     };
   } catch {
     return null;
