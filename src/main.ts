@@ -7,10 +7,12 @@ import {
   buildNewspaperFlash,
   calculateStakePct,
   computePortfolioMetrics,
+  formatUsd,
   getFundSizeForMode,
   maybeCreateRivalOffer,
-  QUICK_FUND_CR,
+  QUICK_FUND_M,
   round1,
+  round3,
 } from './finance';
 import {
   DEFAULT_FUND_NAME,
@@ -44,11 +46,11 @@ class PitchRoomController {
   private screen: GameScreen = 'title';
   private fundName = DEFAULT_FUND_NAME;
   private fundMode: FundMode = 'quick';
-  private startingFundCr = QUICK_FUND_CR;
+  private startingFundM = QUICK_FUND_M;
   private deals: StartupDeal[] = [];
   private pitchIndex = 0;
-  private remainingFundCr = QUICK_FUND_CR;
-  private estimatedFundValueCr = QUICK_FUND_CR;
+  private remainingFundM = QUICK_FUND_M;
+  private estimatedFundValueM = QUICK_FUND_M;
   private valueDirection: 'flat' | 'up' | 'down' = 'flat';
   private newsFlashCount = 0;
   private consecutivePasses = 0;
@@ -88,7 +90,7 @@ class PitchRoomController {
       onPassDeal: () => this.handlePassDeal(),
       onOpenChequeDrawer: () => this.handleOpenChequeDrawer(),
       onCloseChequeDrawer: () => this.handleCloseChequeDrawer(),
-      onConfirmCheque: (amountCr) => this.handleSendOffer(amountCr),
+      onConfirmCheque: (amountM) => this.handleSendOffer(amountM),
       onLpWarningInvest: () => this.handleLpWarningInvest(),
       onLpWarningPass: () => this.handleLpWarningPass(),
       onRivalChoice: (choice) => this.handleRivalChoice(choice),
@@ -171,14 +173,14 @@ class PitchRoomController {
           screen: self.screen,
           fundName: self.fundName,
           fundMode: self.fundMode,
-          startingFundCr: self.startingFundCr,
-          estimatedFundValueCr: self.estimatedFundValueCr,
+          startingFundM: self.startingFundM,
+          estimatedFundValueM: self.estimatedFundValueM,
           score: self.lastMetrics
-            ? Math.round(self.lastMetrics.totalReturnedCr)
-            : Math.round(self.startingFundCr - self.remainingFundCr),
-          lives: Math.max(0, Math.round(self.remainingFundCr)),
+            ? Math.round(self.lastMetrics.totalReturnedM)
+            : Math.round(self.startingFundM - self.remainingFundM),
+          lives: Math.max(0, Math.round(self.remainingFundM)),
           pitchIndex: self.pitchIndex,
-          remainingFundCr: self.remainingFundCr,
+          remainingFundM: self.remainingFundM,
           consecutivePasses: self.consecutivePasses,
           phase: self.phase,
           player: { x: 270, y: 820 },
@@ -202,21 +204,21 @@ class PitchRoomController {
       quickFinishForTest() {
         if (self.screen !== 'playing') self.startNewRun(self.fundName, self.fundMode);
         const targetCount = Math.min(8, self.deals.length);
-        while (self.pitchIndex < targetCount && self.remainingFundCr >= 2) {
+        while (self.pitchIndex < targetCount && self.remainingFundM >= 0.25) {
           const deal = self.deals[self.pitchIndex];
           const canInvest =
-            self.remainingFundCr >= deal.minChequeCr && self.pitchIndex % 2 === 0;
+            self.remainingFundM >= deal.minChequeM && self.pitchIndex % 2 === 0;
           const amt = canInvest
-            ? round1(Math.min(self.remainingFundCr, Math.max(deal.minChequeCr, 25)))
+            ? round3(Math.min(self.remainingFundM, Math.max(deal.minChequeM, 3)))
             : 0;
-          self.remainingFundCr = round1(self.remainingFundCr - amt);
+          self.remainingFundM = round3(self.remainingFundM - amt);
           self.decisions.push({
             deal,
-            investedCr: amt,
-            effectivePreMoneyCr: deal.preMoneyCr,
-            stakePct: calculateStakePct(amt, deal.preMoneyCr),
+            investedM: amt,
+            effectivePreMoneyM: deal.preMoneyM,
+            stakePct: calculateStakePct(amt, deal.preMoneyM),
             effectiveMultiple: deal.exitMultiple,
-            returnedCr: round1(amt * deal.exitMultiple),
+            returnedM: round3(amt * deal.exitMultiple),
             openedFolder: self.pitchIndex % 3 === 0,
             rivalOutcome: 'none',
             hadBadHeadline: false,
@@ -234,14 +236,14 @@ class PitchRoomController {
   }
 
   private get dealsBackedCount(): number {
-    return this.decisions.filter((d) => d.investedCr > 0).length;
+    return this.decisions.filter((d) => d.investedM > 0).length;
   }
 
   private getSmallestRemainingMinCheque(): number {
     let min = Infinity;
     for (let i = this.pitchIndex; i < this.deals.length; i++) {
-      if (this.deals[i].minChequeCr < min) {
-        min = this.deals[i].minChequeCr;
+      if (this.deals[i].minChequeM < min) {
+        min = this.deals[i].minChequeM;
       }
     }
     return min;
@@ -254,14 +256,14 @@ class PitchRoomController {
   public startNewRun(chosenFundName?: string, mode: FundMode = 'quick'): void {
     this.fundName = saveFundName(chosenFundName ?? this.fundName);
     this.fundMode = mode;
-    this.startingFundCr = getFundSizeForMode(mode);
+    this.startingFundM = getFundSizeForMode(mode);
     this.ui.setFundName(this.fundName);
     this.scene.setFundName(this.fundName);
 
     this.deals = drawRunDeals();
     this.pitchIndex = 0;
-    this.remainingFundCr = this.startingFundCr;
-    this.estimatedFundValueCr = this.startingFundCr;
+    this.remainingFundM = this.startingFundM;
+    this.estimatedFundValueM = this.startingFundM;
     this.valueDirection = 'flat';
     this.newsFlashCount = 0;
     this.consecutivePasses = 0;
@@ -294,8 +296,8 @@ class PitchRoomController {
     this.ui.updateHud(
       this.pitchIndex,
       this.dealsBackedCount,
-      this.remainingFundCr,
-      this.estimatedFundValueCr,
+      this.remainingFundM,
+      this.estimatedFundValueM,
       this.valueDirection,
     );
     this.ui.setDeskEvent(null);
@@ -312,7 +314,7 @@ class PitchRoomController {
       this.scene.setFolderInteractive(true);
       this.ui.showPitchOverview(
         deal,
-        this.remainingFundCr,
+        this.remainingFundM,
         this.isForcedDeploymentActive(),
       );
 
@@ -351,7 +353,7 @@ class PitchRoomController {
   private handleOpenChequeDrawer(): void {
     if (this.screen !== 'playing' || this.phase !== 'pitching') return;
     const deal = this.currentDeal;
-    if (this.remainingFundCr < deal.minChequeCr) return;
+    if (this.remainingFundM < deal.minChequeM) return;
     this.ui.hideFirstRunTip();
 
     // Check if an LP warning is pending for this sector from a prior bad headline
@@ -371,7 +373,7 @@ class PitchRoomController {
     }
 
     this.phase = 'cheque';
-    this.ui.openChequeDrawer(deal, this.remainingFundCr);
+    this.ui.openChequeDrawer(deal, this.remainingFundM);
   }
 
   private handleLpWarningInvest(): void {
@@ -382,19 +384,19 @@ class PitchRoomController {
     this.sectorLpWarnings.delete(deal.sector);
     this.overruledLpThisPitch = true;
     this.phase = 'cheque';
-    this.ui.openChequeDrawer(deal, this.remainingFundCr);
+    this.ui.openChequeDrawer(deal, this.remainingFundM);
   }
 
   private handleLpWarningPass(): void {
     if (this.screen !== 'playing' || this.phase !== 'lp_warning') return;
     const deal = this.currentDeal;
-    const canAfford = this.remainingFundCr >= deal.minChequeCr;
+    const canAfford = this.remainingFundM >= deal.minChequeM;
     if (this.isForcedDeploymentActive() && canAfford) {
       return;
     }
     this.scene.setPhoneRinging(false);
     this.ui.closeLpWarningModal();
-    this.finalizeDealDecision(0, deal.preMoneyCr, 'none');
+    this.finalizeDealDecision(0, deal.preMoneyM, 'none');
   }
 
   private handleCloseChequeDrawer(): void {
@@ -405,27 +407,27 @@ class PitchRoomController {
 
   private handleRequestCloseFund(): void {
     if (this.screen !== 'playing') return;
-    this.ui.openCloseFundModal(this.dealsBackedCount, this.remainingFundCr);
+    this.ui.openCloseFundModal(this.dealsBackedCount, this.remainingFundM);
   }
 
   private handlePassDeal(): void {
     if (this.screen !== 'playing' || this.phase !== 'pitching') return;
-    const canAfford = this.remainingFundCr >= this.currentDeal.minChequeCr;
+    const canAfford = this.remainingFundM >= this.currentDeal.minChequeM;
     if (this.isForcedDeploymentActive() && canAfford) {
       return;
     }
     this.ui.hideFirstRunTip();
-    this.finalizeDealDecision(0, this.currentDeal.preMoneyCr, 'none');
+    this.finalizeDealDecision(0, this.currentDeal.preMoneyM, 'none');
   }
 
-  private handleSendOffer(amountCr: number): void {
+  private handleSendOffer(amountM: number): void {
     if (this.screen !== 'playing' || this.phase !== 'cheque') return;
     const deal = this.currentDeal;
-    if (amountCr < deal.minChequeCr || amountCr > this.remainingFundCr) return;
+    if (amountM < deal.minChequeM || amountM > this.remainingFundM) return;
 
     const rival = maybeCreateRivalOffer(
       deal,
-      amountCr,
+      amountM,
       this.consecutiveOffersWithoutRival,
     );
     if (rival) {
@@ -442,12 +444,12 @@ class PitchRoomController {
         this.shownTipRival = true;
         rivalTip = 'A rival outbid you — match, top up, or walk away.';
       }
-      this.ui.openRivalOfferModal(deal, rival, this.remainingFundCr, rivalTip);
+      this.ui.openRivalOfferModal(deal, rival, this.remainingFundM, rivalTip);
       return;
     }
 
     this.consecutiveOffersWithoutRival++;
-    this.finalizeDealDecision(amountCr, deal.preMoneyCr, 'none');
+    this.finalizeDealDecision(amountM, deal.preMoneyM, 'none');
   }
 
   private handleRivalChoice(
@@ -466,37 +468,37 @@ class PitchRoomController {
 
     if (choice === 'founder_picked') {
       this.finalizeDealDecision(
-        offer.originalAmountCr,
-        offer.originalPreMoneyCr,
+        offer.originalAmountM,
+        offer.originalPreMoneyM,
         'founder_picked_you',
       );
       return;
     }
     if (choice === 'match') {
       this.finalizeDealDecision(
-        offer.originalAmountCr,
-        offer.rivalPreMoneyCr,
+        offer.originalAmountM,
+        offer.rivalPreMoneyM,
         'matched',
       );
       return;
     }
     if (choice === 'topup') {
-      const amt = Math.min(this.remainingFundCr, offer.topUpAmountCr);
-      this.finalizeDealDecision(amt, offer.rivalPreMoneyCr, 'topped_up');
+      const amt = Math.min(this.remainingFundM, offer.topUpAmountM);
+      this.finalizeDealDecision(amt, offer.rivalPreMoneyM, 'topped_up');
       return;
     }
-    this.finalizeDealDecision(0, offer.rivalPreMoneyCr, 'walked_away');
+    this.finalizeDealDecision(0, offer.rivalPreMoneyM, 'walked_away');
   }
 
   private finalizeDealDecision(
-    investedCr: number,
-    effectivePreMoneyCr: number,
+    investedM: number,
+    effectivePreMoneyM: number,
     rivalOutcome: RivalOutcome,
   ): void {
     const deal = this.currentDeal;
-    const cleanInvested = round1(investedCr);
+    const cleanInvested = round3(investedM);
     this.phase = 'reacting';
-    this.remainingFundCr = round1(Math.max(0, this.remainingFundCr - cleanInvested));
+    this.remainingFundM = round3(Math.max(0, this.remainingFundM - cleanInvested));
 
     if (cleanInvested > 0) {
       this.consecutivePasses = 0;
@@ -510,18 +512,18 @@ class PitchRoomController {
     this.ui.hideFirstRunTip();
     this.ui.setPhaseState('reacting');
 
-    const valuationRatio = deal.preMoneyCr / Math.max(1, effectivePreMoneyCr);
+    const valuationRatio = deal.preMoneyM / Math.max(0.01, effectivePreMoneyM);
     const effectiveMultiple = round1(deal.exitMultiple * valuationRatio);
-    const returnedCr = round1(cleanInvested * effectiveMultiple);
-    const stakePct = calculateStakePct(cleanInvested, effectivePreMoneyCr);
+    const returnedM = round3(cleanInvested * effectiveMultiple);
+    const stakePct = calculateStakePct(cleanInvested, effectivePreMoneyM);
 
     this.decisions.push({
       deal,
-      investedCr: cleanInvested,
-      effectivePreMoneyCr,
+      investedM: cleanInvested,
+      effectivePreMoneyM,
       stakePct,
       effectiveMultiple,
-      returnedCr,
+      returnedM,
       openedFolder: this.folderOpened,
       rivalOutcome,
       hadBadHeadline: false,
@@ -532,8 +534,8 @@ class PitchRoomController {
     this.ui.updateHud(
       this.pitchIndex,
       backedCount,
-      this.remainingFundCr,
-      this.estimatedFundValueCr,
+      this.remainingFundM,
+      this.estimatedFundValueM,
       this.valueDirection,
     );
 
@@ -553,8 +555,8 @@ class PitchRoomController {
       gameAudio.playCashRegister();
       const note =
         rivalOutcome === 'founder_picked_you'
-          ? `"Sticking with you! ₹${cleanInvested} Cr signed (${stakePct.toFixed(1)}%)."`
-          : `"Deal signed! ₹${cleanInvested} Cr for ${stakePct.toFixed(1)}% stake."`;
+          ? `"Sticking with you! ${formatUsd(cleanInvested)} signed (${stakePct.toFixed(1)}%)."`
+          : `"Deal signed! ${formatUsd(cleanInvested)} for ${stakePct.toFixed(1)}% stake."`;
       this.ui.showReactionText(speaker, deal.codeName, note);
       this.scene.playInvestReaction(afterReaction);
     } else {
@@ -571,12 +573,12 @@ class PitchRoomController {
   private triggerNewspaperFlash(): void {
     this.phase = 'news_flash';
     this.newsFlashCount++;
-    const invested = this.decisions.filter((d) => d.investedCr > 0);
-    const passed = this.decisions.filter((d) => d.investedCr === 0);
+    const invested = this.decisions.filter((d) => d.investedM > 0);
+    const passed = this.decisions.filter((d) => d.investedM === 0);
     const payload = buildNewspaperFlash(
       invested,
       this.newsFlashCount,
-      this.estimatedFundValueCr,
+      this.estimatedFundValueM,
       passed,
       this.shownMissedDealIds,
     );
@@ -598,15 +600,15 @@ class PitchRoomController {
       }
     }
 
-    const diff = round1(payload.fundValueAfterCr - payload.fundValueBeforeCr);
-    this.estimatedFundValueCr = payload.fundValueAfterCr;
+    const diff = round3(payload.fundValueAfterM - payload.fundValueBeforeM);
+    this.estimatedFundValueM = payload.fundValueAfterM;
     this.valueDirection = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
 
     this.ui.updateHud(
       this.pitchIndex,
       this.dealsBackedCount,
-      this.remainingFundCr,
-      this.estimatedFundValueCr,
+      this.remainingFundM,
+      this.estimatedFundValueM,
       this.valueDirection,
     );
 
@@ -626,7 +628,7 @@ class PitchRoomController {
     const smallestMin = this.getSmallestRemainingMinCheque();
     if (
       this.pitchIndex >= this.deals.length ||
-      this.remainingFundCr < smallestMin
+      this.remainingFundM < smallestMin
     ) {
       this.finishRun();
     } else {
@@ -643,8 +645,8 @@ class PitchRoomController {
     }
     this.lastMetrics = computePortfolioMetrics(
       this.decisions,
-      this.remainingFundCr,
-      this.startingFundCr,
+      this.remainingFundM,
+      this.startingFundM,
       this.fundMode,
     );
     this.scene.clearFounders();
@@ -664,7 +666,7 @@ class PitchRoomController {
     if (this.revealedCount < this.decisions.length) {
       const d = this.decisions[this.revealedCount];
       gameAudio.playStamp();
-      if (d.investedCr > 0 && d.effectiveMultiple >= 8) {
+      if (d.investedM > 0 && d.effectiveMultiple >= 8) {
         gameAudio.playFanfare();
         this.scene.spawnCelebrationConfetti();
       }

@@ -80,9 +80,9 @@ export interface StartupDeal {
   year: number;
   yearRange: string;
   traction: string;
-  roundSizeCr: number;
-  preMoneyCr: number;
-  minChequeCr: number;
+  roundSizeM: number;
+  preMoneyM: number;
+  minChequeM: number;
   founders: FounderProfile[];
   /** Strictly 3 short speech bubbles: [Problem, Solution, Market] */
   pitchLines: [string, string, string];
@@ -117,13 +117,13 @@ export type RivalOutcome =
 export interface RivalOffer {
   rivalName: string;
   multiplier: number;
-  originalAmountCr: number;
-  originalPreMoneyCr: number;
+  originalAmountM: number;
+  originalPreMoneyM: number;
   originalStakePct: number;
-  rivalPreMoneyCr: number;
+  rivalPreMoneyM: number;
   matchStakePct: number;
-  topUpAmountCr: number;
-  topUpExtraCr: number;
+  topUpAmountM: number;
+  topUpExtraM: number;
   founderPickedYou: boolean;
 }
 
@@ -133,7 +133,7 @@ export interface NewsFlashItem {
   sector: string;
   headline: string;
   sentiment: 'good' | 'bad' | 'recovery' | 'missed';
-  valueDeltaCr: number;
+  valueDeltaM: number;
   isPassedMiss?: boolean;
 }
 
@@ -146,17 +146,17 @@ export interface LpSectorWarning {
 export interface NewsFlashPayload {
   yearNumber: number;
   items: NewsFlashItem[];
-  fundValueBeforeCr: number;
-  fundValueAfterCr: number;
+  fundValueBeforeM: number;
+  fundValueAfterM: number;
 }
 
 export interface PitchDecision {
   deal: StartupDeal;
-  investedCr: number;
-  effectivePreMoneyCr: number;
+  investedM: number;
+  effectivePreMoneyM: number;
   stakePct: number;
   effectiveMultiple: number;
-  returnedCr: number;
+  returnedM: number;
   openedFolder: boolean;
   rivalOutcome: RivalOutcome;
   /** True if this company received a negative headline in a Newspaper Flash */
@@ -211,12 +211,12 @@ export interface InvestorArchetype {
 }
 
 export interface PortfolioMetrics {
-  startingFundCr: number;
+  startingFundM: number;
   fundMode: FundMode;
-  totalInvestedCr: number;
-  totalDealReturnsCr: number;
-  totalReturnedCr: number;
-  remainingFundCr: number;
+  totalInvestedM: number;
+  totalDealReturnsM: number;
+  totalReturnedM: number;
+  remainingFundM: number;
   moic: number;
   irrPct: number;
   hitRatePct: number;
@@ -259,12 +259,12 @@ export interface GameHandle {
     screen: GameScreen;
     fundName: string;
     fundMode: FundMode;
-    startingFundCr: number;
-    estimatedFundValueCr: number;
+    startingFundM: number;
+    estimatedFundValueM: number;
     score: number;
     lives: number;
     pitchIndex: number;
-    remainingFundCr: number;
+    remainingFundM: number;
     consecutivePasses: number;
     phase: PitchPhase;
     player: { x: number; y: number };

@@ -10,7 +10,13 @@ import {
   StartupDeal,
 } from './types';
 import { gameAudio } from './audio';
-import { calculateStakePct, QUICK_FUND_CR, round1 } from './finance';
+import {
+  buildChequeSliderStops,
+  calculateStakePct,
+  formatUsd,
+  QUICK_FUND_M,
+  round3,
+} from './finance';
 import { sharePortfolioCard } from './share';
 import { getFounderPortraitDataUrl, MouthFrame } from './founderSprites';
 import { DEFAULT_FUND_NAME } from './storage';
@@ -39,7 +45,7 @@ export interface UIHandlers {
   onPassDeal: () => void;
   onOpenChequeDrawer: () => void;
   onCloseChequeDrawer: () => void;
-  onConfirmCheque: (amountCr: number) => void;
+  onConfirmCheque: (amountM: number) => void;
   onLpWarningInvest: () => void;
   onLpWarningPass: () => void;
   onRivalChoice: (choice: 'match' | 'topup' | 'walk' | 'founder_picked') => void;
@@ -167,8 +173,9 @@ export class PitchRoomUI {
   private scoreSavedThisRun = false;
   private activeDeal: StartupDeal | null = null;
   private currentPhase: PitchPhase = 'entering';
-  private currentRemainingFundCr = QUICK_FUND_CR;
-  private currentChequeCr = 2;
+  private currentRemainingFundM = QUICK_FUND_M;
+  private currentChequeM = 0.25;
+  private chequeSliderStops: number[] = [0.25];
   private currentFundName = DEFAULT_FUND_NAME;
   private pitchExpanded = false;
 
@@ -331,17 +338,18 @@ export class PitchRoomUI {
     this.btnConfirmCheque.addEventListener('click', () => {
       if (!this.activeDeal) return;
       const amt = this.getClampedCheque();
-      if (amt < this.activeDeal.minChequeCr || amt > this.currentRemainingFundCr) {
+      if (amt < this.activeDeal.minChequeM || amt > this.currentRemainingFundM) {
         return;
       }
       this.handlers.onConfirmCheque(amt);
     });
 
     this.chequeSlider.addEventListener('input', () => {
-      const val = parseFloat(this.chequeSlider.value);
-      if (Number.isFinite(val)) {
-        this.currentChequeCr = round1(val);
-        this.chequeNumber.value = String(this.currentChequeCr);
+      const idx = Math.round(parseFloat(this.chequeSlider.value));
+      const stopVal = this.chequeSliderStops[idx];
+      if (Number.isFinite(stopVal)) {
+        this.currentChequeM = round3(stopVal);
+        this.chequeNumber.value = this.formatChequeInput(this.currentChequeM);
         this.updateLiveStake();
       }
     });
@@ -350,18 +358,18 @@ export class PitchRoomUI {
       const val = parseFloat(this.chequeNumber.value);
       if (Number.isFinite(val)) {
         const clamped = this.clampCheque(val);
-        this.currentChequeCr = clamped;
-        this.chequeSlider.value = String(clamped);
+        this.currentChequeM = clamped;
+        this.chequeSlider.value = String(this.findNearestSliderIndex(clamped));
         this.updateLiveStake();
       }
     });
 
     this.chequeNumber.addEventListener('blur', () => {
       const val = parseFloat(this.chequeNumber.value);
-      const clamped = this.clampCheque(Number.isFinite(val) ? val : this.currentChequeCr);
-      this.currentChequeCr = clamped;
-      this.chequeNumber.value = String(clamped);
-      this.chequeSlider.value = String(clamped);
+      const clamped = this.clampCheque(Number.isFinite(val) ? val : this.currentChequeM);
+      this.currentChequeM = clamped;
+      this.chequeNumber.value = this.formatChequeInput(clamped);
+      this.chequeSlider.value = String(this.findNearestSliderIndex(clamped));
       this.updateLiveStake();
     });
 
@@ -532,12 +540,18 @@ export class PitchRoomUI {
         }
         if (!isNumberInput && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
           e.preventDefault();
-          const step = parseFloat(this.chequeSlider.step) || 1;
-          const delta = e.key === 'ArrowRight' ? step : -step;
-          const next = this.clampCheque(this.currentChequeCr + delta);
-          this.currentChequeCr = next;
-          this.chequeSlider.value = String(next);
-          this.chequeNumber.value = String(next);
+          const curIdx = this.findNearestSliderIndex(this.currentChequeM);
+          const nextIdx = Math.max(
+            0,
+            Math.min(
+              this.chequeSliderStops.length - 1,
+              curIdx + (e.key === 'ArrowRight' ? 1 : -1),
+            ),
+          );
+          const next = this.chequeSliderStops[nextIdx] ?? this.currentChequeM;
+          this.currentChequeM = round3(next);
+          this.chequeSlider.value = String(nextIdx);
+          this.chequeNumber.value = this.formatChequeInput(this.currentChequeM);
           this.updateLiveStake();
         }
         return;
@@ -567,31 +581,49 @@ export class PitchRoomUI {
     });
   }
 
+  private formatChequeInput(valM: number): string {
+    return String(round3(valM));
+  }
+
+  private findNearestSliderIndex(valM: number): number {
+    if (this.chequeSliderStops.length <= 1) return 0;
+    let bestIdx = 0;
+    let bestDiff = Math.abs(this.chequeSliderStops[0] - valM);
+    for (let i = 1; i < this.chequeSliderStops.length; i++) {
+      const diff = Math.abs(this.chequeSliderStops[i] - valM);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
   private clampCheque(raw: number): number {
-    if (!this.activeDeal) return round1(raw);
-    const min = this.activeDeal.minChequeCr;
-    const max = Math.max(min, this.currentRemainingFundCr);
-    return round1(Math.max(min, Math.min(max, raw)));
+    if (!this.activeDeal) return round3(raw);
+    const min = this.activeDeal.minChequeM;
+    const max = Math.max(min, this.currentRemainingFundM);
+    return round3(Math.max(min, Math.min(max, raw)));
   }
 
   private getClampedCheque(): number {
     const val = parseFloat(this.chequeNumber.value);
-    return this.clampCheque(Number.isFinite(val) ? val : this.currentChequeCr);
+    return this.clampCheque(Number.isFinite(val) ? val : this.currentChequeM);
   }
 
   private updateLiveStake(): void {
     if (!this.activeDeal) return;
-    const canAfford = this.currentRemainingFundCr >= this.activeDeal.minChequeCr;
+    const canAfford = this.currentRemainingFundM >= this.activeDeal.minChequeM;
     if (!canAfford) {
       this.liveStakeLabel.textContent = 'Min > Cash';
       this.btnConfirmCheque.disabled = true;
       this.btnConfirmCheque.innerHTML = 'CANNOT AFFORD';
       return;
     }
-    const stake = calculateStakePct(this.currentChequeCr, this.activeDeal.preMoneyCr);
+    const stake = calculateStakePct(this.currentChequeM, this.activeDeal.preMoneyM);
     this.liveStakeLabel.textContent = `Stake: ${stake.toFixed(1)}%`;
     this.btnConfirmCheque.disabled = false;
-    this.btnConfirmCheque.innerHTML = `CONFIRM ₹${this.currentChequeCr} Cr <span class="kbd-hint">↵</span>`;
+    this.btnConfirmCheque.innerHTML = `CONFIRM ${formatUsd(this.currentChequeM)} <span class="kbd-hint">↵</span>`;
   }
 
   public setReadyToStart(): void {
@@ -627,16 +659,20 @@ export class PitchRoomUI {
   }
 
   public openHomeLeaderboardModal(leaderboard: LeaderboardEntry[]): void {
-    this.homeLbList.innerHTML = leaderboard
-      .map(
-        (e, i) => `
-          <div class="lb-row">
-            <span>#${i + 1} <b>${this.escapeHtml(e.name)}</b></span>
-            <span><b>${e.irrPct.toFixed(1)}%</b> • ${e.moic.toFixed(2)}x</span>
-          </div>
-        `,
-      )
-      .join('');
+    if (leaderboard.length === 0) {
+      this.homeLbList.innerHTML = `<div class="news-quiet">No runs saved yet. Finish a fund to post the first score!</div>`;
+    } else {
+      this.homeLbList.innerHTML = leaderboard
+        .map(
+          (e, i) => `
+            <div class="lb-row">
+              <span>#${i + 1} <b>${this.escapeHtml(e.name)}</b></span>
+              <span><b>${e.irrPct.toFixed(1)}%</b> • ${e.moic.toFixed(2)}x</span>
+            </div>
+          `,
+        )
+        .join('');
+    }
     this.leaderboardModal.classList.remove('hidden');
   }
 
@@ -656,17 +692,17 @@ export class PitchRoomUI {
   public updateHud(
     pitchIndex: number,
     dealsBacked: number,
-    remainingFundCr: number,
-    estimatedFundValueCr: number,
+    remainingFundM: number,
+    estimatedFundValueM: number,
     valueDirection: 'flat' | 'up' | 'down' = 'flat',
   ): void {
-    this.currentRemainingFundCr = round1(remainingFundCr);
+    this.currentRemainingFundM = round3(remainingFundM);
     this.hudPitchLabel.textContent = `Pitch #${pitchIndex + 1}`;
     this.hudDealsLabel.textContent = `${dealsBacked} Backed`;
-    this.hudFundLabel.textContent = `₹${this.currentRemainingFundCr} Cr`;
+    this.hudFundLabel.textContent = formatUsd(this.currentRemainingFundM);
 
     const arrow = valueDirection === 'up' ? ' ▲' : valueDirection === 'down' ? ' ▼' : '';
-    this.hudValueLabel.textContent = `₹${round1(estimatedFundValueCr)} Cr${arrow}`;
+    this.hudValueLabel.textContent = `${formatUsd(estimatedFundValueM)}${arrow}`;
     this.hudValueMeter.classList.toggle('val-up', valueDirection === 'up');
     this.hudValueMeter.classList.toggle('val-down', valueDirection === 'down');
   }
@@ -681,13 +717,13 @@ export class PitchRoomUI {
   }
 
   public renderDealChips(deal: StartupDeal): void {
-    const raiseCr = Math.round(deal.roundSizeCr);
-    const preCr = Math.round(deal.preMoneyCr);
-    const minCr = Math.round(deal.minChequeCr);
+    const raiseStr = formatUsd(deal.roundSizeM, { whole: true });
+    const preStr = formatUsd(deal.preMoneyM, { whole: true });
+    const minStr = formatUsd(deal.minChequeM);
 
     this.dealChips.innerHTML = `
       <span class="deal-strip-inner">
-        <span class="deal-strip-part deal-strip-sector">${deal.sectorIcon} ${this.escapeHtml(deal.sector)}</span><span class="deal-strip-sep">·</span><span class="deal-strip-traction">${this.escapeHtml(deal.traction)}</span><span class="deal-strip-sep">·</span><span class="deal-strip-part">Raise ₹${raiseCr} Cr</span><span class="deal-strip-sep">·</span><span class="deal-strip-pre">Pre ₹${preCr} Cr</span><span class="deal-strip-sep">·</span><span class="deal-strip-part">Min ₹${minCr} Cr</span>
+        <span class="deal-strip-part deal-strip-sector">${deal.sectorIcon} ${this.escapeHtml(deal.sector)}</span><span class="deal-strip-sep">·</span><span class="deal-strip-traction">${this.escapeHtml(deal.traction)}</span><span class="deal-strip-sep">·</span><span class="deal-strip-part">Raise ${raiseStr}</span><span class="deal-strip-sep">·</span><span class="deal-strip-pre">Pre ${preStr}</span><span class="deal-strip-sep">·</span><span class="deal-strip-part">Min ${minStr}</span>
       </span>
     `;
     this.dealChips.classList.remove('hidden', 'strip-tight');
@@ -766,10 +802,10 @@ export class PitchRoomUI {
     this.deskEventBanner.classList.add('hidden');
   }
 
-  public openCloseFundModal(dealsBacked: number, remainingFundCr: number): void {
+  public openCloseFundModal(dealsBacked: number, remainingFundM: number): void {
     this.closeFundSummary.innerHTML = `
       <b>${this.escapeHtml(this.currentFundName)}</b><br>
-      <b>${dealsBacked}</b> deals backed • <b>₹${round1(remainingFundCr)} Cr</b> unspent.<br>
+      <b>${dealsBacked}</b> deals backed • <b>${formatUsd(remainingFundM)}</b> unspent.<br>
       Unspent cash returns at <b>1x</b> and drags down IRR.
     `;
     this.closeFundModal.classList.remove('hidden');
@@ -988,13 +1024,13 @@ export class PitchRoomUI {
 
   public showPitchOverview(
     deal: StartupDeal,
-    remainingFundCr: number,
+    remainingFundM: number,
     forcedDeployment: boolean,
   ): void {
     this.cancelTyping();
     this.activeDeal = deal;
     this.currentPhase = 'pitching';
-    this.currentRemainingFundCr = round1(remainingFundCr);
+    this.currentRemainingFundM = round3(remainingFundM);
     this.pitchExpanded = false;
     this.speakerCursor = 0;
     this.deepDiveStep = 0;
@@ -1019,7 +1055,7 @@ export class PitchRoomUI {
     this.chequeDrawer.classList.add('hidden');
     this.primaryActions.classList.remove('hidden');
 
-    const canAfford = this.currentRemainingFundCr >= deal.minChequeCr;
+    const canAfford = this.currentRemainingFundM >= deal.minChequeM;
     const mustInvest = forcedDeployment && canAfford;
     this.btnPassMain.disabled = mustInvest;
     this.btnInvestMain.disabled = !canAfford;
@@ -1058,32 +1094,34 @@ export class PitchRoomUI {
     });
   }
 
-  public openChequeDrawer(deal: StartupDeal, remainingFundCr: number): void {
+  public openChequeDrawer(deal: StartupDeal, remainingFundM: number): void {
     this.cancelTyping();
     this.activeDeal = deal;
     this.currentPhase = 'cheque';
-    this.currentRemainingFundCr = round1(remainingFundCr);
+    this.currentRemainingFundM = round3(remainingFundM);
 
-    const canAfford = this.currentRemainingFundCr >= deal.minChequeCr;
-    const min = deal.minChequeCr;
-    const max = Math.max(min, this.currentRemainingFundCr);
+    const canAfford = this.currentRemainingFundM >= deal.minChequeM;
+    const min = deal.minChequeM;
+    const max = Math.max(min, this.currentRemainingFundM);
 
-    // Preset to minimum cheque so most players just confirm
-    this.currentChequeCr = min;
-    this.chequeSlider.min = String(min);
-    this.chequeSlider.max = String(max);
-    this.chequeSlider.step = max - min <= 15 ? '0.5' : '1';
-    this.chequeSlider.value = String(min);
+    // Build piecewise USD slider stops ($50K up to $1M, $250K up to $10M, $1M above $10M)
+    this.chequeSliderStops = buildChequeSliderStops(min, max);
+    this.currentChequeM = min;
+    this.chequeSlider.min = '0';
+    this.chequeSlider.max = String(Math.max(0, this.chequeSliderStops.length - 1));
+    this.chequeSlider.step = '1';
+    this.chequeSlider.value = '0';
     this.chequeSlider.disabled = !canAfford;
 
     this.chequeNumber.min = String(min);
     this.chequeNumber.max = String(max);
-    this.chequeNumber.value = String(min);
+    this.chequeNumber.step = 'any';
+    this.chequeNumber.value = this.formatChequeInput(min);
     this.chequeNumber.disabled = !canAfford;
 
     this.chequeRangeLabel.textContent = canAfford
-      ? `Min ₹${min} Cr • Max ₹${max} Cr`
-      : `Need ₹${min} Cr (Cash ₹${this.currentRemainingFundCr} Cr)`;
+      ? `Min ${formatUsd(min)} • Max ${formatUsd(max)}`
+      : `Need ${formatUsd(min)} (Cash ${formatUsd(this.currentRemainingFundM)})`;
     this.updateLiveStake();
 
     this.pitchExtraBubbles.classList.add('hidden');
@@ -1227,7 +1265,7 @@ export class PitchRoomUI {
   public openRivalOfferModal(
     deal: StartupDeal,
     offer: RivalOffer,
-    remainingFundCr: number,
+    remainingFundM: number,
     firstRunTipText?: string,
   ): void {
     if (firstRunTipText) {
@@ -1243,11 +1281,11 @@ export class PitchRoomUI {
         <div class="rival-stats-grid">
           <div>
             <div>RIVAL OFFER</div>
-            <div class="money-val">₹${offer.rivalPreMoneyCr} Cr Pre</div>
+            <div class="money-val">${formatUsd(offer.rivalPreMoneyM)} Pre</div>
           </div>
           <div>
             <div>YOUR TERMS</div>
-            <div class="money-val" style="color:#1e6b3f;">₹${offer.originalPreMoneyCr} Cr Pre</div>
+            <div class="money-val" style="color:#1e6b3f;">${formatUsd(offer.originalPreMoneyM)} Pre</div>
           </div>
         </div>
         <div style="font-size:12px;text-align:center;font-weight:700;color:#1e6b3f;">
@@ -1255,7 +1293,7 @@ export class PitchRoomUI {
         </div>
         <button id="btn-rival-picked" class="px-btn px-btn-green rival-choice-btn" type="button">
           <span>SIGN AT ORIGINAL TERMS</span>
-          <span class="rival-choice-sub">₹${offer.originalAmountCr} Cr • ${offer.originalStakePct.toFixed(1)}% Stake</span>
+          <span class="rival-choice-sub">${formatUsd(offer.originalAmountM)} • ${offer.originalStakePct.toFixed(1)}% Stake</span>
         </button>
       `;
       this.rivalModal.classList.remove('hidden');
@@ -1266,7 +1304,7 @@ export class PitchRoomUI {
       return;
     }
 
-    const canTopUp = offer.topUpAmountCr <= remainingFundCr;
+    const canTopUp = offer.topUpAmountM <= remainingFundM;
     this.rivalHeading.textContent = `📱 RIVAL BID ON ${deal.codeName.toUpperCase()}`;
     this.rivalBody.innerHTML = `
       <div style="font-size:11px;text-align:center;font-weight:700;color:#a12b29;">
@@ -1275,19 +1313,19 @@ export class PitchRoomUI {
       <div class="rival-stats-grid">
         <div>
           <div>YOUR OFFER</div>
-          <div class="money-val">₹${offer.originalPreMoneyCr} Cr Pre</div>
+          <div class="money-val">${formatUsd(offer.originalPreMoneyM)} Pre</div>
           <div style="font-size:10px;">${offer.originalStakePct.toFixed(1)}% Stake</div>
         </div>
         <div>
           <div>RIVAL OFFER</div>
-          <div class="money-val" style="color:#b52c2a;">₹${offer.rivalPreMoneyCr} Cr Pre</div>
+          <div class="money-val" style="color:#b52c2a;">${formatUsd(offer.rivalPreMoneyM)} Pre</div>
           <div style="font-size:10px;">${offer.multiplier}x Higher</div>
         </div>
       </div>
 
       <button id="btn-rival-match" class="px-btn px-btn-teal rival-choice-btn" type="button">
         <span>MATCH VALUATION</span>
-        <span class="rival-choice-sub">₹${offer.originalAmountCr} Cr (+₹0 Cr) • New Stake: ${offer.matchStakePct.toFixed(1)}%</span>
+        <span class="rival-choice-sub">${formatUsd(offer.originalAmountM)} (+$0) • New Stake: ${offer.matchStakePct.toFixed(1)}%</span>
       </button>
 
       <button id="btn-rival-topup" class="px-btn px-btn-gold rival-choice-btn" type="button" ${canTopUp ? '' : 'disabled'}>
@@ -1295,15 +1333,15 @@ export class PitchRoomUI {
         <span class="rival-choice-sub">
           ${
             canTopUp
-              ? `₹${offer.topUpAmountCr} Cr (+₹${offer.topUpExtraCr} Cr) • Keep ${offer.originalStakePct.toFixed(1)}% Stake`
-              : `Need +₹${offer.topUpExtraCr} Cr (Only ₹${round1(remainingFundCr - offer.originalAmountCr)} Cr left)`
+              ? `${formatUsd(offer.topUpAmountM)} (+${formatUsd(offer.topUpExtraM)}) • Keep ${offer.originalStakePct.toFixed(1)}% Stake`
+              : `Need +${formatUsd(offer.topUpExtraM)} (Only ${formatUsd(Math.max(0, remainingFundM - offer.originalAmountM))} left)`
           }
         </span>
       </button>
 
       <button id="btn-rival-walk" class="px-btn px-btn-red rival-choice-btn" type="button">
         <span>WALK AWAY</span>
-        <span class="rival-choice-sub">₹0 Cr invested • 0.0% Stake</span>
+        <span class="rival-choice-sub">$0 invested • 0.0% Stake</span>
       </button>
     `;
 
@@ -1368,10 +1406,7 @@ export class PitchRoomUI {
                 : 'news-bad';
           const icon =
             item.sentiment === 'recovery' ? '🔥' : item.sentiment === 'good' ? '▲' : '▼';
-          const deltaStr =
-            item.valueDeltaCr >= 0
-              ? `+₹${item.valueDeltaCr.toFixed(1)} Cr`
-              : `-₹${Math.abs(item.valueDeltaCr).toFixed(1)} Cr`;
+          const deltaStr = formatUsd(item.valueDeltaM, { signed: true });
           return `
             <div class="news-headline-row ${cls}">
               <span>${icon} ${this.escapeHtml(item.headline)}</span>
@@ -1382,10 +1417,10 @@ export class PitchRoomUI {
         .join('');
     }
 
-    const diff = round1(payload.fundValueAfterCr - payload.fundValueBeforeCr);
+    const diff = round3(payload.fundValueAfterM - payload.fundValueBeforeM);
     const diffCol = diff > 0 ? '#7bed9f' : diff < 0 ? '#ff8787' : '#ffe08a';
     const diffArrow = diff > 0 ? '▲' : diff < 0 ? '▼' : '•';
-    this.newsValueDelta.innerHTML = `₹${payload.fundValueBeforeCr} Cr → <span style="color:${diffCol};">₹${payload.fundValueAfterCr} Cr ${diffArrow}</span>`;
+    this.newsValueDelta.innerHTML = `${formatUsd(payload.fundValueBeforeM)} → <span style="color:${diffCol};">${formatUsd(payload.fundValueAfterM)} ${diffArrow}</span>`;
 
     this.newsFlashModal.classList.remove('hidden');
   }
@@ -1413,11 +1448,11 @@ export class PitchRoomUI {
 
     if (isRevealing) {
       const current = decisions[revealedCount];
-      const { deal, investedCr, returnedCr, effectiveMultiple } = current;
+      const { deal, investedM, returnedM, effectiveMultiple } = current;
 
       let stampText = 'PASSED';
       let stampClass = 'stamp-pass';
-      if (investedCr > 0) {
+      if (investedM > 0) {
         if (effectiveMultiple >= 8) {
           stampText = `${effectiveMultiple}x UNICORN!`;
           stampClass = 'stamp-unicorn';
@@ -1437,7 +1472,7 @@ export class PitchRoomUI {
       let runningStreak = 0;
       for (let i = 0; i <= revealedCount; i++) {
         const d = decisions[i];
-        if (d.investedCr > 0) {
+        if (d.investedM > 0) {
           if (d.effectiveMultiple >= 1) runningStreak++;
           else runningStreak = 0;
         }
@@ -1453,7 +1488,7 @@ export class PitchRoomUI {
       if (isSpotted) {
         bonusPills.push(`<span class="bonus-stamp-pill stamp-spotted">👁️ SPOTTED THE REAL ONE</span>`);
       }
-      if (runningStreak >= 2 && investedCr > 0 && effectiveMultiple >= 1) {
+      if (runningStreak >= 2 && investedM > 0 && effectiveMultiple >= 1) {
         bonusPills.push(`<span class="bonus-stamp-pill" style="color:#d69e2e;border-color:#d69e2e;">🔥 ${runningStreak} CALLS STREAK</span>`);
       }
 
@@ -1473,15 +1508,15 @@ export class PitchRoomUI {
           <div class="reveal-money">
             <div>
               <div>CASH IN</div>
-              <div class="money-val">₹${investedCr} Cr</div>
+              <div class="money-val">${formatUsd(investedM)}</div>
             </div>
             <div>
               <div>EXIT (${deal.yearsToExit}Y)</div>
-              <div class="money-val">${investedCr > 0 ? effectiveMultiple : deal.exitMultiple}x</div>
+              <div class="money-val">${investedM > 0 ? effectiveMultiple : deal.exitMultiple}x</div>
             </div>
             <div>
               <div>CASH OUT</div>
-              <div class="money-val">₹${returnedCr.toFixed(1)} Cr</div>
+              <div class="money-val">${formatUsd(returnedM)}</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;margin-top:4px;">
@@ -1540,19 +1575,22 @@ export class PitchRoomUI {
         if (spottedSet.has(d.deal.id)) badges.push('👁️');
         const badgeStr = badges.length > 0 ? ` ${badges.join('')}` : '';
         const status =
-          d.investedCr === 0
+          d.investedM === 0
             ? `Pass (${d.deal.exitMultiple}x)`
-            : `₹${d.investedCr} → ₹${d.returnedCr.toFixed(1)} Cr (${d.effectiveMultiple}x)`;
+            : `${formatUsd(d.investedM)} → ${formatUsd(d.returnedM)} (${d.effectiveMultiple}x)`;
         return `<div class="lb-row"><span>${d.deal.countryFlag} <b>${d.deal.realName}</b>${badgeStr}</span><span>${status}</span></div>`;
       })
       .join('');
 
-    const lbRowsHtml = leaderboard
-      .map(
-        (e, i) =>
-          `<div class="lb-row"><span>#${i + 1} ${this.escapeHtml(e.name)}</span><span><b>${e.irrPct.toFixed(1)}%</b> • ${e.moic.toFixed(2)}x</span></div>`,
-      )
-      .join('');
+    const lbRowsHtml =
+      leaderboard.length === 0
+        ? `<div class="news-quiet">No runs saved yet. Save your score to top the board!</div>`
+        : leaderboard
+            .map(
+              (e, i) =>
+                `<div class="lb-row"><span>#${i + 1} ${this.escapeHtml(e.name)}</span><span><b>${e.irrPct.toFixed(1)}%</b> • ${e.moic.toFixed(2)}x</span></div>`,
+            )
+            .join('');
 
     const topStyleBarsHtml = arch.topStyles
       .slice(0, 2)
@@ -1575,7 +1613,7 @@ export class PitchRoomUI {
       <div class="px-box" style="padding:10px;display:flex;flex-direction:column;gap:8px;">
         <div class="newspaper-masthead">
           <div class="newspaper-title">${safeFund}</div>
-          <div class="newspaper-sub">${modeLabel} • INR ${metrics.startingFundCr} Cr FUND</div>
+          <div class="newspaper-sub">${modeLabel} • ${formatUsd(metrics.startingFundM)} FUND</div>
         </div>
         <div class="archetype-badge" style="border-color:${arch.colour};">
           <div class="archetype-icon-box" style="background:${arch.colour};">${arch.icon}</div>
@@ -1602,11 +1640,11 @@ export class PitchRoomUI {
           </div>
           <div class="metric-tile">
             <div>INVESTED / UNSPENT</div>
-            <div class="metric-val">₹${metrics.totalInvestedCr} / ₹${metrics.remainingFundCr} Cr</div>
+            <div class="metric-val">${formatUsd(metrics.totalInvestedM)} / ${formatUsd(metrics.remainingFundM)}</div>
           </div>
           <div class="metric-tile">
             <div>TOTAL RETURNED</div>
-            <div class="metric-val">₹${metrics.totalReturnedCr.toFixed(1)} Cr</div>
+            <div class="metric-val">${formatUsd(metrics.totalReturnedM)}</div>
           </div>
           <div class="metric-tile">
             <div>HIT RATE</div>

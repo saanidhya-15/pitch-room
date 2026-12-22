@@ -13,14 +13,14 @@ import {
 } from './types';
 import { DEAL_EXTRAS } from './dealExtras';
 
-export const QUICK_FUND_CR = 300;
-export const FULL_FUND_CR = 500;
-export const STARTING_FUND_CR = QUICK_FUND_CR;
+export const QUICK_FUND_M = 35;
+export const FULL_FUND_M = 60;
+export const STARTING_FUND_M = QUICK_FUND_M;
 export const RIVAL_OFFER_BASE_CHANCE = 0.4;
 export const RIVAL_OFFER_GUARANTEE_AFTER_MISSES = 2;
 
 export function getFundSizeForMode(mode: FundMode): number {
-  return mode === 'full' ? FULL_FUND_CR : QUICK_FUND_CR;
+  return mode === 'full' ? FULL_FUND_M : QUICK_FUND_M;
 }
 
 export function round1(n: number): number {
@@ -31,10 +31,95 @@ export function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+export function round3(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+/**
+ * Formats an amount in USD millions using $K, $M, and $B with at most one decimal.
+ * Examples: 0.85 -> "$850K", 3.4 -> "$3.4M", 1200 -> "$1.2B".
+ * When `whole: true`, amounts >= $1M are rounded to whole $M (e.g. "$4M", "$18M").
+ */
+export function formatUsd(
+  amountM: number,
+  opts?: { whole?: boolean; signed?: boolean },
+): string {
+  const neg = amountM < -0.0005;
+  const abs = Math.abs(amountM);
+  const prefix = neg ? '-' : opts?.signed ? '+' : '';
+
+  if (abs < 0.0005) {
+    return `${prefix}$0`;
+  }
+
+  if (abs < 1) {
+    const k = Math.round(abs * 1000);
+    if (k < 1000) {
+      return `${prefix}$${k}K`;
+    }
+    return `${prefix}$1M`;
+  }
+
+  if (abs < 1000) {
+    if (opts?.whole) {
+      const wholeM = Math.round(abs);
+      if (wholeM < 1000) {
+        return `${prefix}$${wholeM}M`;
+      }
+      return `${prefix}$1B`;
+    }
+    const m = Math.round(abs * 10) / 10;
+    if (m < 1000) {
+      const str = Number.isInteger(m) ? String(m) : m.toFixed(1);
+      return `${prefix}$${str}M`;
+    }
+    return `${prefix}$1B`;
+  }
+
+  const b = Math.round((abs / 1000) * 10) / 10;
+  const str = Number.isInteger(b) ? String(b) : b.toFixed(1);
+  return `${prefix}$${str}B`;
+}
+
+/**
+ * Builds ordered slider stops (in USD millions) between minM and maxM:
+ * - $50K (0.05M) steps up to $1M
+ * - $250K (0.25M) steps up to $10M
+ * - $1M (1.0M) steps above $10M
+ */
+export function buildChequeSliderStops(minM: number, maxM: number): number[] {
+  const lo = round3(Math.max(0.05, minM));
+  const hi = round3(Math.max(lo, maxM));
+  const stops: number[] = [lo];
+
+  const pushIfInside = (v: number) => {
+    const clean = round3(v);
+    if (clean > lo + 0.001 && clean < hi - 0.001) {
+      stops.push(clean);
+    }
+  };
+
+  for (let i = 1; i <= 20; i++) {
+    pushIfInside(i * 0.05); // $50K .. $1M
+  }
+  for (let i = 5; i <= 40; i++) {
+    pushIfInside(i * 0.25); // $1.25M .. $10M
+  }
+  const maxWhole = Math.floor(hi);
+  for (let m = 11; m <= maxWhole; m++) {
+    pushIfInside(m); // $11M .. $60M+
+  }
+
+  if (hi > lo + 0.001) {
+    stops.push(hi);
+  }
+  return stops;
+}
+
 /** Stake % = amount / (preMoney + amount) * 100 */
-export function calculateStakePct(amountCr: number, preMoneyCr: number): number {
-  if (amountCr <= 0 || preMoneyCr + amountCr <= 0) return 0;
-  return round2((amountCr / (preMoneyCr + amountCr)) * 100);
+export function calculateStakePct(amountM: number, preMoneyM: number): number {
+  if (amountM <= 0 || preMoneyM + amountM <= 0) return 0;
+  return round2((amountM / (preMoneyM + amountM)) * 100);
 }
 
 const RIVAL_FUNDS = [
@@ -55,7 +140,7 @@ const RIVAL_MULTIPLIERS = [1.3, 1.4, 1.5, 1.6, 1.75, 1.9, 2.0];
  */
 export function maybeCreateRivalOffer(
   deal: StartupDeal,
-  offerAmountCr: number,
+  offerAmountM: number,
   consecutiveOffersWithoutRival = 0,
   rng: () => number = Math.random,
 ): RivalOffer | null {
@@ -67,30 +152,31 @@ export function maybeCreateRivalOffer(
 
   const mult =
     RIVAL_MULTIPLIERS[Math.floor(rng() * RIVAL_MULTIPLIERS.length)];
-  const rivalPreMoneyCr = Math.max(
-    deal.preMoneyCr + 1,
-    Math.round(deal.preMoneyCr * mult),
+  const rivalPreMoneyM = Math.max(
+    round1(deal.preMoneyM + 0.2),
+    round1(deal.preMoneyM * mult),
   );
-  const originalStakePct = calculateStakePct(offerAmountCr, deal.preMoneyCr);
-  const matchStakePct = calculateStakePct(offerAmountCr, rivalPreMoneyCr);
+  const originalStakePct = calculateStakePct(offerAmountM, deal.preMoneyM);
+  const matchStakePct = calculateStakePct(offerAmountM, rivalPreMoneyM);
 
-  const rawTopUp = offerAmountCr * (rivalPreMoneyCr / deal.preMoneyCr);
-  const topUpAmountCr = Math.max(offerAmountCr + 0.5, round1(rawTopUp));
-  const topUpExtraCr = round1(topUpAmountCr - offerAmountCr);
+  const rawTopUp = offerAmountM * (rivalPreMoneyM / deal.preMoneyM);
+  const snappedTopUp = Math.round(rawTopUp * 20) / 20; // nearest $50K
+  const topUpAmountM = Math.max(round3(offerAmountM + 0.05), round3(snappedTopUp));
+  const topUpExtraM = round3(topUpAmountM - offerAmountM);
 
   const founderPickedYou = rng() < 0.2;
   const rivalName = RIVAL_FUNDS[Math.floor(rng() * RIVAL_FUNDS.length)];
 
   return {
     rivalName,
-    multiplier: round2(rivalPreMoneyCr / deal.preMoneyCr),
-    originalAmountCr: offerAmountCr,
-    originalPreMoneyCr: deal.preMoneyCr,
+    multiplier: round2(rivalPreMoneyM / deal.preMoneyM),
+    originalAmountM: offerAmountM,
+    originalPreMoneyM: deal.preMoneyM,
     originalStakePct,
-    rivalPreMoneyCr,
+    rivalPreMoneyM,
     matchStakePct,
-    topUpAmountCr,
-    topUpExtraCr,
+    topUpAmountM,
+    topUpExtraM,
     founderPickedYou,
   };
 }
@@ -107,7 +193,7 @@ function formatHeadline(codeName: string, suffix: string): string {
 export function buildNewspaperFlash(
   allInvestedDecisions: PitchDecision[],
   yearNumber: number,
-  currentFundValueCr: number,
+  currentFundValueM: number,
   passedDecisions: PitchDecision[] = [],
   shownMissedDealIds: Set<string> = new Set(),
   rng: () => number = Math.random,
@@ -124,7 +210,7 @@ export function buildNewspaperFlash(
   else targetCount = Math.min(4, recent4.length);
 
   const items: NewsFlashItem[] = [];
-  let runningValue = currentFundValueCr;
+  let runningValue = currentFundValueM;
 
   // Check if any earlier comeback winner had a bad headline and hasn't recovered yet
   const pendingRecovery = earlier.find((d) => {
@@ -161,13 +247,13 @@ export function buildNewspaperFlash(
 
       let sentiment: 'good' | 'bad' | 'recovery';
       let suffix: string;
-      let deltaCr: number;
+      let deltaM: number;
 
       if (isRecovery && extra?.news.recovery) {
         sentiment = 'recovery';
         suffix = extra.news.recovery;
         // Rebound adds back prior markdown + positive momentum
-        deltaCr = round1(decision.investedCr * Math.min(3.2, Math.max(1.2, mult * 0.25)));
+        deltaM = round3(decision.investedM * Math.min(3.2, Math.max(1.2, mult * 0.25)));
         decision.lastHeadlineSentiment = 'recovery';
       } else if (mult === 0) {
         // Strict invariant: 0x companies must NEVER have a positive headline and must state shutdown plainly
@@ -175,13 +261,13 @@ export function buildNewspaperFlash(
         suffix = extra?.news.bad && /shut|collaps|fold|bankrupt/i.test(extra.news.bad)
           ? extra.news.bad
           : 'shuts down';
-        deltaCr = round1(-decision.investedCr);
+        deltaM = round3(-decision.investedM);
         decision.hadBadHeadline = true;
         decision.lastHeadlineSentiment = 'bad';
       } else if (mult < 1) {
         sentiment = 'bad';
         suffix = extra?.news.bad ?? 'struggling badly';
-        deltaCr = round1(-decision.investedCr * (1 - mult));
+        deltaM = round3(-decision.investedM * (1 - mult));
         decision.hadBadHeadline = true;
         decision.lastHeadlineSentiment = 'bad';
       } else {
@@ -190,25 +276,25 @@ export function buildNewspaperFlash(
         if (canShowComebackPatch && rng() < 0.45) {
           sentiment = 'bad';
           suffix = extra!.news.earlyBad!;
-          deltaCr = round1(-decision.investedCr * 0.45);
+          deltaM = round3(-decision.investedM * 0.45);
           decision.hadBadHeadline = true;
           decision.lastHeadlineSentiment = 'bad';
         } else {
           sentiment = 'good';
           suffix = extra?.news.good ?? 'raises big round';
-          deltaCr = round1(decision.investedCr * Math.min(2.8, Math.max(0.6, mult * 0.22)));
+          deltaM = round3(decision.investedM * Math.min(2.8, Math.max(0.6, mult * 0.22)));
           decision.lastHeadlineSentiment = 'good';
         }
       }
 
-      runningValue = round1(Math.max(0, runningValue + deltaCr));
+      runningValue = round3(Math.max(0, runningValue + deltaM));
       items.push({
         dealId: decision.deal.id,
         codeName: decision.deal.codeName,
         sector: decision.deal.sector,
         headline: formatHeadline(decision.deal.codeName, suffix),
         sentiment,
-        valueDeltaCr: deltaCr,
+        valueDeltaM: deltaM,
       });
     }
   }
@@ -216,7 +302,7 @@ export function buildNewspaperFlash(
   // In about half of flashes, add at most 1 "You passed" headline for a big (5x+) passed startup
   const qualifyingMissed = passedDecisions.filter(
     (d) =>
-      d.investedCr === 0 &&
+      d.investedM === 0 &&
       d.deal.exitMultiple >= 5 &&
       !shownMissedDealIds.has(d.deal.id),
   );
@@ -232,7 +318,7 @@ export function buildNewspaperFlash(
       sector: chosen.deal.sector,
       headline: formatHeadline(chosen.deal.codeName, suffix),
       sentiment: 'missed',
-      valueDeltaCr: 0,
+      valueDeltaM: 0,
       isPassedMiss: true,
     });
   }
@@ -240,36 +326,36 @@ export function buildNewspaperFlash(
   return {
     yearNumber,
     items,
-    fundValueBeforeCr: round1(currentFundValueCr),
-    fundValueAfterCr: round1(runningValue),
+    fundValueBeforeM: round3(currentFundValueM),
+    fundValueAfterM: round3(runningValue),
   };
 }
 
 /**
  * Computes annualised portfolio IRR from the full fund cash flows:
- * - Year 0: -startingFundCr
- * - Year t = deal.yearsToExit: +returnedCr for each invested deal
- * - Year horizon = max(5, max exit year): +remainingFundCr (uninvested cash returns at 1x)
+ * - Year 0: -startingFundM
+ * - Year t = deal.yearsToExit: +returnedM for each invested deal
+ * - Year horizon = max(5, max exit year): +remainingFundM (uninvested cash returns at 1x)
  */
 export function calculatePortfolioIrrPct(
   decisions: PitchDecision[],
-  remainingFundCr: number,
-  startingFundCr: number = STARTING_FUND_CR,
+  remainingFundM: number,
+  startingFundM: number = STARTING_FUND_M,
 ): number {
-  const investedDeals = decisions.filter((d) => d.investedCr > 0);
+  const investedDeals = decisions.filter((d) => d.investedM > 0);
   const cashFlows: { year: number; amount: number }[] = [];
 
   let maxYear = 5;
   for (const d of investedDeals) {
     const yr = Math.max(1, d.deal.yearsToExit);
     if (yr > maxYear) maxYear = yr;
-    if (d.returnedCr > 0) {
-      cashFlows.push({ year: yr, amount: d.returnedCr });
+    if (d.returnedM > 0) {
+      cashFlows.push({ year: yr, amount: d.returnedM });
     }
   }
 
-  if (remainingFundCr > 0.001) {
-    cashFlows.push({ year: maxYear, amount: remainingFundCr });
+  if (remainingFundM > 0.0005) {
+    cashFlows.push({ year: maxYear, amount: remainingFundM });
   }
 
   const totalInflow = cashFlows.reduce((sum, cf) => sum + cf.amount, 0);
@@ -278,7 +364,7 @@ export function calculatePortfolioIrrPct(
   }
 
   const npv = (rate: number): number => {
-    let val = -startingFundCr;
+    let val = -startingFundM;
     for (const cf of cashFlows) {
       val += cf.amount / Math.pow(1 + rate, cf.year);
     }
@@ -293,7 +379,7 @@ export function calculatePortfolioIrrPct(
     return val;
   };
 
-  const moic = totalInflow / startingFundCr;
+  const moic = totalInflow / startingFundM;
   let guess = Math.pow(Math.max(0.01, moic), 1 / maxYear) - 1;
   guess = Math.max(-0.9, Math.min(4.5, guess));
 
@@ -451,24 +537,24 @@ export function getResultTier(moic: number): {
 }
 
 /**
- * Computes 0–100 scores for all 10 investor styles. All cheque rules are % of startingFundCr.
+ * Computes 0–100 scores for all 10 investor styles. All cheque rules are % of startingFundM.
  */
 export function scoreInvestorStyles(
   decisions: PitchDecision[],
   hitRatePct: number,
-  startingFundCr: number = STARTING_FUND_CR,
+  startingFundM: number = STARTING_FUND_M,
 ): StyleScore[] {
-  const invested = decisions.filter((d) => d.investedCr > 0);
-  const totalInvestedCr = invested.reduce((s, d) => s + d.investedCr, 0);
+  const invested = decisions.filter((d) => d.investedM > 0);
+  const totalInvestedM = invested.reduce((s, d) => s + d.investedM, 0);
   const dealsCount = invested.length;
   const pitchesSeen = decisions.length;
 
   // 1. The All-In: largest single cheque as % of fund (full score at 40%+)
-  const largestChequeCr = invested.reduce(
-    (max, d) => Math.max(max, d.investedCr),
+  const largestChequeM = invested.reduce(
+    (max, d) => Math.max(max, d.investedM),
     0,
   );
-  const largestChequePct = (largestChequeCr / startingFundCr) * 100;
+  const largestChequePct = (largestChequeM / startingFundM) * 100;
   const allInScore = rampScore(largestChequePct, 12, 40, 1.05);
 
   // 2. The Spray and Pray: number of deals done (full score at 12+)
@@ -479,7 +565,7 @@ export function scoreInvestorStyles(
   if (dealsCount >= 4 && dealsCount <= 6) {
     let chequeFitSum = 0;
     for (const d of invested) {
-      const sharePct = (d.investedCr / startingFundCr) * 100;
+      const sharePct = (d.investedM / startingFundM) * 100;
       if (sharePct >= 10 && sharePct <= 30) {
         chequeFitSum += 1;
       } else if (sharePct >= 8 && sharePct < 10) {
@@ -519,14 +605,14 @@ export function scoreInvestorStyles(
     dealsCount > 0 ? rampScore(whispererProduct, 18, 70, 1.05) : 0;
 
   // 7 & 8. Geography
-  const indiaInvestedCr = invested
+  const indiaInvestedM = invested
     .filter((d) => d.deal.countryCode === 'IN')
-    .reduce((s, d) => s + d.investedCr, 0);
-  const nonIndiaInvestedCr = totalInvestedCr - indiaInvestedCr;
+    .reduce((s, d) => s + d.investedM, 0);
+  const nonIndiaInvestedM = totalInvestedM - indiaInvestedM;
   const indiaPct =
-    totalInvestedCr > 0 ? (indiaInvestedCr / totalInvestedCr) * 100 : 0;
+    totalInvestedM > 0 ? (indiaInvestedM / totalInvestedM) * 100 : 0;
   const nonIndiaPct =
-    totalInvestedCr > 0 ? (nonIndiaInvestedCr / totalInvestedCr) * 100 : 0;
+    totalInvestedM > 0 ? (nonIndiaInvestedM / totalInvestedM) * 100 : 0;
 
   const geoDealWeight = dealsCount >= 3 ? 1 : dealsCount === 2 ? 0.75 : 0;
   const globetrotterScore = clampScore(
@@ -538,26 +624,26 @@ export function scoreInvestorStyles(
 
   // 9. The Sector Specialist
   let maxSectorPct = 0;
-  if (totalInvestedCr > 0 && dealsCount >= 2) {
+  if (totalInvestedM > 0 && dealsCount >= 2) {
     const sectorTotals = new Map<string, number>();
     for (const d of invested) {
       sectorTotals.set(
         d.deal.sector,
-        (sectorTotals.get(d.deal.sector) ?? 0) + d.investedCr,
+        (sectorTotals.get(d.deal.sector) ?? 0) + d.investedM,
       );
     }
-    let maxSectorCr = 0;
+    let maxSectorM = 0;
     for (const amt of sectorTotals.values()) {
-      if (amt > maxSectorCr) maxSectorCr = amt;
+      if (amt > maxSectorM) maxSectorM = amt;
     }
-    maxSectorPct = (maxSectorCr / totalInvestedCr) * 100;
+    maxSectorPct = (maxSectorM / totalInvestedM) * 100;
   }
   const sectorScore =
     dealsCount >= 2 ? rampScore(maxSectorPct, 25, 60, 1.05) : 0;
 
   // 10. The Picky One
   const passedCount = decisions.filter(
-    (d) => d.investedCr === 0 && d.rivalOutcome === 'none',
+    (d) => d.investedM === 0 && d.rivalOutcome === 'none',
   ).length;
   const passPct = pitchesSeen > 0 ? (passedCount / pitchesSeen) * 100 : 0;
   const pickyScore =
@@ -586,11 +672,11 @@ export function determineArchetype(
   decisions: PitchDecision[],
   moic: number,
   hitRatePct: number,
-  startingFundCr: number = STARTING_FUND_CR,
+  startingFundM: number = STARTING_FUND_M,
   rng: () => number = Math.random,
 ): InvestorArchetype {
   const result = getResultTier(moic);
-  const allStyles = scoreInvestorStyles(decisions, hitRatePct, startingFundCr);
+  const allStyles = scoreInvestorStyles(decisions, hitRatePct, startingFundM);
   const sorted = [...allStyles].sort((a, b) => b.score - a.score);
 
   const topScore = sorted[0].score;
@@ -619,24 +705,24 @@ export function determineArchetype(
 
 export function computePortfolioMetrics(
   decisions: PitchDecision[],
-  remainingFundCr: number,
-  startingFundCr: number = STARTING_FUND_CR,
+  remainingFundM: number,
+  startingFundM: number = STARTING_FUND_M,
   fundMode: FundMode = 'quick',
   rng: () => number = Math.random,
 ): PortfolioMetrics {
-  const invested = decisions.filter((d) => d.investedCr > 0);
-  const passed = decisions.filter((d) => d.investedCr === 0);
+  const invested = decisions.filter((d) => d.investedM > 0);
+  const passed = decisions.filter((d) => d.investedM === 0);
 
-  const cleanRemaining = round1(Math.max(0, remainingFundCr));
-  const totalInvestedCr = round1(
-    invested.reduce((s, d) => s + d.investedCr, 0),
+  const cleanRemaining = round3(Math.max(0, remainingFundM));
+  const totalInvestedM = round3(
+    invested.reduce((s, d) => s + d.investedM, 0),
   );
-  const totalDealReturnsCr = round1(
-    invested.reduce((s, d) => s + d.returnedCr, 0),
+  const totalDealReturnsM = round3(
+    invested.reduce((s, d) => s + d.returnedM, 0),
   );
-  const totalReturnedCr = round1(totalDealReturnsCr + cleanRemaining);
-  const moic = round2(totalReturnedCr / startingFundCr);
-  const irrPct = calculatePortfolioIrrPct(decisions, cleanRemaining, startingFundCr);
+  const totalReturnedM = round3(totalDealReturnsM + cleanRemaining);
+  const moic = round2(totalReturnedM / startingFundM);
+  const irrPct = calculatePortfolioIrrPct(decisions, cleanRemaining, startingFundM);
 
   const profitableDealsCount = invested.filter(
     (d) => d.effectiveMultiple >= 1,
@@ -677,8 +763,8 @@ export function computePortfolioMetrics(
     if (
       pair.winner &&
       pair.twin &&
-      pair.winner.investedCr > 0 &&
-      pair.twin.investedCr === 0
+      pair.winner.investedM > 0 &&
+      pair.twin.investedM === 0
     ) {
       spottedTwinWinnerIds.push(pair.winner.deal.id);
     }
@@ -687,11 +773,11 @@ export function computePortfolioMetrics(
   let bestCall: PitchDecision | null = null;
   let worstCall: PitchDecision | null = null;
   for (const d of invested) {
-    const netGain = d.returnedCr - d.investedCr;
-    if (!bestCall || netGain > bestCall.returnedCr - bestCall.investedCr) {
+    const netGain = d.returnedM - d.investedM;
+    if (!bestCall || netGain > bestCall.returnedM - bestCall.investedM) {
       bestCall = d;
     }
-    if (!worstCall || netGain < worstCall.returnedCr - worstCall.investedCr) {
+    if (!worstCall || netGain < worstCall.returnedM - worstCall.investedM) {
       worstCall = d;
     }
   }
@@ -711,21 +797,21 @@ export function computePortfolioMetrics(
   const lpOverruleCount = lpOverruledDeals.length;
   let lpOverruleMoic: number | null = null;
   if (lpOverruleCount > 0) {
-    const overruleInvested = lpOverruledDeals.reduce((s, d) => s + d.investedCr, 0);
-    const overruleReturned = lpOverruledDeals.reduce((s, d) => s + d.returnedCr, 0);
+    const overruleInvested = lpOverruledDeals.reduce((s, d) => s + d.investedM, 0);
+    const overruleReturned = lpOverruledDeals.reduce((s, d) => s + d.returnedM, 0);
     lpOverruleMoic =
       overruleInvested > 0 ? round1(overruleReturned / overruleInvested) : 0;
   }
 
-  const archetype = determineArchetype(decisions, moic, hitRatePct, startingFundCr, rng);
+  const archetype = determineArchetype(decisions, moic, hitRatePct, startingFundM, rng);
 
   return {
-    startingFundCr,
+    startingFundM,
     fundMode,
-    totalInvestedCr,
-    totalDealReturnsCr,
-    totalReturnedCr,
-    remainingFundCr: cleanRemaining,
+    totalInvestedM,
+    totalDealReturnsM,
+    totalReturnedM,
+    remainingFundM: cleanRemaining,
     moic,
     irrPct,
     hitRatePct,

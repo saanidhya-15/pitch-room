@@ -15,9 +15,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2009,
     yearRange: '2008 to 2010',
     traction: '~150 bookings/wk',
-    roundSizeCr: 3,
-    preMoneyCr: 12,
-    minChequeCr: 2,
+    roundSizeM: 0.35,
+    preMoneyM: 1.4,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Lucas Vance',
@@ -62,7 +62,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Hotels sell out or charge steep rates during big events while home rooms sit empty.',
       'Our marketplace lets everyday homeowners rent spare rooms and apartments safely to travellers.',
-      'INR 25,00,000 Cr global lodging market, shifting online as budget travellers seek local stays.',
+      '$300B global lodging market, shifting online as budget travellers seek local stays.',
     ],
     grossExitMultiple: 60,
     yearsToExit: 11,
@@ -80,9 +80,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2010,
     yearRange: '2009 to 2011',
     traction: '~200 rides/day',
-    roundSizeCr: 10,
-    preMoneyCr: 40,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 4.7,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Garrett Vance',
@@ -114,7 +114,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Hailing a clean city cab during rain or rush hour is slow and unreliable.',
       'One tap on our smartphone app dispatches an idle private car with automatic billing.',
-      'INR 8,00,000 Cr urban taxi and town-car market, transforming with GPS smartphones.',
+      '$96B urban taxi and town-car market, transforming with GPS smartphones.',
     ],
     grossExitMultiple: 50,
     yearsToExit: 9,
@@ -132,9 +132,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2010,
     yearRange: '2009 to 2011',
     traction: '~120K users',
-    roundSizeCr: 4,
-    preMoneyCr: 18,
-    minChequeCr: 2,
+    roundSizeM: 0.45,
+    preMoneyM: 2.1,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Miles Carter',
@@ -184,9 +184,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~80 beta sites',
-    roundSizeCr: 9,
-    preMoneyCr: 90,
-    minChequeCr: 3,
+    roundSizeM: 1.1,
+    preMoneyM: 10.5,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Liam Gallagher',
@@ -218,7 +218,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Accepting online card payments requires weeks of merchant-bank paperwork and painful legacy code.',
       'We built clean developer APIs that let websites accept global card payments in minutes.',
-      'INR 40,00,000 Cr global online commerce volume, growing 20% yearly with internet startups.',
+      '$480B global online commerce volume, growing 20% yearly with internet startups.',
     ],
     grossExitMultiple: 55,
     yearsToExit: 10,
@@ -236,9 +236,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: 'Pre-launch prototype',
-    roundSizeCr: 23,
-    preMoneyCr: 95,
-    minChequeCr: 4,
+    roundSizeM: 2.7,
+    preMoneyM: 11.1,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Dylan Brooks',
@@ -270,7 +270,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Interface designers get trapped in desktop apps, emailing heavy files back and forth endlessly.',
       'We built a multiplayer vector design tool that runs smoothly inside any web browser.',
-      'INR 60,000 Cr creative software market, shifting rapidly to cloud-native team workflows.',
+      '$7B creative software market, shifting rapidly to cloud-native team workflows.',
     ],
     grossExitMultiple: 50,
     yearsToExit: 9,
@@ -295,9 +295,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2012,
     yearRange: '2011 to 2013',
     traction: '~180K early users',
-    roundSizeCr: 32,
-    preMoneyCr: 110,
-    minChequeCr: 5,
+    roundSizeM: 3.7,
+    preMoneyM: 12.8,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Eric Lin',
@@ -316,7 +316,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Enterprise video calls constantly freeze, drop audio, and force clunky browser plugins.',
       'We re-engineered cloud video meetings from scratch for instant one-click reliability on mobile.',
-      'INR 1,20,000 Cr enterprise communications market, growing 18% yearly with distributed teams.',
+      '$14B enterprise communications market, growing 18% yearly with distributed teams.',
     ],
     grossExitMultiple: 45,
     yearsToExit: 7,
@@ -334,9 +334,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~150 daily orders',
-    roundSizeCr: 15,
-    preMoneyCr: 60,
-    minChequeCr: 3,
+    roundSizeM: 1.8,
+    preMoneyM: 7,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Derek Lin',
@@ -381,7 +381,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Suburban restaurants cannot afford their own drivers, leaving families with few delivery choices.',
       'Our logistics network dispatches flexible local drivers to deliver meals from suburban eateries.',
-      'INR 5,00,000 Cr US restaurant takeout market, shifting fast to mobile on-demand delivery.',
+      '$60B US restaurant takeout market, shifting fast to mobile on-demand delivery.',
     ],
     grossExitMultiple: 32,
     yearsToExit: 7,
@@ -399,9 +399,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~18K wallets',
-    roundSizeCr: 30,
-    preMoneyCr: 120,
-    minChequeCr: 5,
+    roundSizeM: 3.5,
+    preMoneyM: 14,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Brian Mercer',
@@ -451,9 +451,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~1,800 weekly orders',
-    roundSizeCr: 50,
-    preMoneyCr: 180,
-    minChequeCr: 6,
+    roundSizeM: 5.8,
+    preMoneyM: 21,
+    minChequeM: 0.7,
     founders: [
       {
         name: 'Aarush Kapoor',
@@ -485,7 +485,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Warehouse-heavy online grocers bleed cash, yet busy shoppers still want same-day supermarket delivery.',
       'We dispatch personal shoppers to pick groceries from existing local supermarkets within two hours.',
-      'INR 50,00,000 Cr US grocery market, barely 2% online with massive room to grow.',
+      '$600B US grocery market, barely 2% online with massive room to grow.',
     ],
     grossExitMultiple: 12,
     yearsToExit: 10,
@@ -507,9 +507,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~250 rides/day',
-    roundSizeCr: 12,
-    preMoneyCr: 45,
-    minChequeCr: 2,
+    roundSizeM: 1.4,
+    preMoneyM: 5.3,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Rajiv Nanda',
@@ -541,7 +541,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'City taxis are scarce and expensive while everyday commuters drive around with empty seats.',
       'Our mobile app matches riders with vetted everyday drivers using their own cars.',
-      'INR 8,00,000 Cr urban passenger transport market, opening up through GPS smartphones.',
+      '$96B urban passenger transport market, opening up through GPS smartphones.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 4,
@@ -559,9 +559,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~150K downloads',
-    roundSizeCr: 35,
-    preMoneyCr: 140,
-    minChequeCr: 6,
+    roundSizeM: 4.1,
+    preMoneyM: 16.3,
+    minChequeM: 0.7,
     founders: [
       {
         name: 'Victor Tran',
@@ -611,9 +611,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2010,
     yearRange: '2009 to 2011',
     traction: '~180K users',
-    roundSizeCr: 12,
-    preMoneyCr: 48,
-    minChequeCr: 2,
+    roundSizeM: 1.4,
+    preMoneyM: 5.6,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Trevor Hayes',
@@ -663,9 +663,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~70 live marketplaces',
-    roundSizeCr: 10,
-    preMoneyCr: 42,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 4.9,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Kian Rahimi',
@@ -697,7 +697,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Online marketplaces struggle to collect buyer cards and split payouts to thousands of sellers.',
       'Our developer API automates escrow, card processing, and multi-party payouts for marketplaces.',
-      'INR 40,00,000 Cr online commerce volume, shifting rapidly toward peer-to-peer marketplaces.',
+      '$480B online commerce volume, shifting rapidly toward peer-to-peer marketplaces.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 4,
@@ -715,9 +715,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2012,
     yearRange: '2011 to 2013',
     traction: '~25K campus signups',
-    roundSizeCr: 30,
-    preMoneyCr: 120,
-    minChequeCr: 5,
+    roundSizeM: 3.5,
+    preMoneyM: 14,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Julian Pierce',
@@ -736,7 +736,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Paying with plastic cards at retail counters is slow, insecure, and lacks instant rewards.',
       'Our mobile wallet uses ultrasonic sound waves to pay any register without new hardware.',
-      'INR 30,00,000 Cr US retail payments market, shifting rapidly toward smartphone wallets.',
+      '$360B US retail payments market, shifting rapidly toward smartphone wallets.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 3,
@@ -754,9 +754,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~60K designers',
-    roundSizeCr: 20,
-    preMoneyCr: 82,
-    minChequeCr: 4,
+    roundSizeM: 2.3,
+    preMoneyM: 9.6,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Graham Turner',
@@ -788,7 +788,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Product teams waste weeks emailing static screen mockups to gather feedback from stakeholders.',
       'We turn static interface mockups into clickable prototypes with live team commenting.',
-      'INR 60,000 Cr digital product design market, booming as every company builds apps.',
+      '$7B digital product design market, booming as every company builds apps.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 10,
@@ -806,9 +806,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~25K beta signups',
-    roundSizeCr: 12,
-    preMoneyCr: 48,
-    minChequeCr: 2,
+    roundSizeM: 1.4,
+    preMoneyM: 5.6,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Martin Reid',
@@ -840,7 +840,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Mobile designers cannot preview complex touch animations without asking engineers to code them.',
       'Our visual studio lets designers prototype interactive native mobile animations without code.',
-      'INR 50,000 Cr mobile design software market, expanding quickly with app economy growth.',
+      '$6B mobile design software market, expanding quickly with app economy growth.',
     ],
     grossExitMultiple: 0.4,
     yearsToExit: 3,
@@ -858,9 +858,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2012,
     yearRange: '2011 to 2013',
     traction: '~400 enterprise trials',
-    roundSizeCr: 30,
-    preMoneyCr: 115,
-    minChequeCr: 5,
+    roundSizeM: 3.5,
+    preMoneyM: 13.4,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Srinivas Iyer',
@@ -892,7 +892,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Corporate conference rooms cannot connect across incompatible video hardware and desktop apps.',
       'Our cloud bridge connects boardroom video systems and laptops into one unified call.',
-      'INR 1,20,000 Cr enterprise video market, moving rapidly from hardware boxes to cloud.',
+      '$14B enterprise video market, moving rapidly from hardware boxes to cloud.',
     ],
     grossExitMultiple: 0.5,
     yearsToExit: 8,
@@ -910,9 +910,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~1,200 daily meals',
-    roundSizeCr: 20,
-    preMoneyCr: 78,
-    minChequeCr: 4,
+    roundSizeM: 2.3,
+    preMoneyM: 9.1,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Minh Vo',
@@ -944,7 +944,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Busy families want healthy chef-cooked dinners without paying steep restaurant delivery markups.',
       'We cook chilled gourmet meals in central kitchens and deliver them ready to heat.',
-      'INR 5,00,000 Cr US dinner market, shifting rapidly toward convenient home meal delivery.',
+      '$60B US dinner market, shifting rapidly toward convenient home meal delivery.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 6,
@@ -962,9 +962,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~1,000 daily meals',
-    roundSizeCr: 18,
-    preMoneyCr: 72,
-    minChequeCr: 3,
+    roundSizeM: 2.1,
+    preMoneyM: 8.4,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Nikhil Chopra',
@@ -996,7 +996,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Restaurant delivery takes an hour and arrives lukewarm, greasy, and overpriced for daily eating.',
       'We cook three organic daily dinners and deliver them hot in under twenty minutes.',
-      'INR 5,00,000 Cr US takeout market, driven by health-conscious urban professionals.',
+      '$60B US takeout market, driven by health-conscious urban professionals.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 4,
@@ -1014,9 +1014,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~6K early traders',
-    roundSizeCr: 12,
-    preMoneyCr: 50,
-    minChequeCr: 2,
+    roundSizeM: 1.4,
+    preMoneyM: 5.8,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Henrik Solberg',
@@ -1066,9 +1066,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~2,200 weekly orders',
-    roundSizeCr: 26,
-    preMoneyCr: 98,
-    minChequeCr: 4,
+    roundSizeM: 3,
+    preMoneyM: 11.4,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Owen Gallagher',
@@ -1100,7 +1100,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Supermarket produce sits in cold storage for weeks, cutting farmers out of retail margins.',
       'Our local food marketplace delivers fresh farm produce straight to homes the same day.',
-      'INR 50,00,000 Cr US grocery market, with organic local food growing 15% yearly.',
+      '$600B US grocery market, with organic local food growing 15% yearly.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 8,
@@ -1118,9 +1118,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2014,
     yearRange: '2013 to 2015',
     traction: '~80K active devs',
-    roundSizeCr: 10,
-    preMoneyCr: 40,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 4.7,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Patrick Doyle',
@@ -1152,7 +1152,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Developers struggle to spot broken third-party APIs before outages hit paying customers.',
       'We monitor, inspect, and debug live backend API traffic from one cloud dashboard.',
-      'INR 45,000 Cr global developer tools market, expanding 22% yearly with cloud APIs.',
+      '$5.5B global developer tools market, expanding 22% yearly with cloud APIs.',
     ],
     grossExitMultiple: 0.6,
     yearsToExit: 4,
@@ -1170,9 +1170,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~45K waitlist signups',
-    roundSizeCr: 18,
-    preMoneyCr: 72,
-    minChequeCr: 3,
+    roundSizeM: 2.1,
+    preMoneyM: 8.4,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Simon Brandt',
@@ -1204,7 +1204,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Traditional banks trap young depositors with hidden overdraft fees and outdated mobile apps.',
       'We offer a branchless digital checking account with zero fees and smart budgeting.',
-      'INR 30,00,000 Cr US retail banking market, shifting online with smartphone-first millennials.',
+      '$360B US retail banking market, shifting online with smartphone-first millennials.',
     ],
     grossExitMultiple: 0.4,
     yearsToExit: 4,
@@ -1222,9 +1222,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2020,
     yearRange: '2019 to 2021',
     traction: '~120 merchant pilots',
-    roundSizeCr: 38,
-    preMoneyCr: 150,
-    minChequeCr: 6,
+    roundSizeM: 4.4,
+    preMoneyM: 17.5,
+    minChequeM: 0.7,
     founders: [
       {
         name: 'Liam Pritchard',
@@ -1256,7 +1256,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Shoppers abandon over half of online carts because typing passwords and card details drags.',
       'We built a universal one-click checkout button that works across any online store.',
-      'INR 40,00,000 Cr global e-commerce market, surging rapidly after pandemic online shopping shift.',
+      '$480B global e-commerce market, surging rapidly after pandemic online shopping shift.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 2,
@@ -1274,9 +1274,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2018,
     yearRange: '2017 to 2019',
     traction: 'Studio slate signed',
-    roundSizeCr: 80,
-    preMoneyCr: 280,
-    minChequeCr: 12,
+    roundSizeM: 9.3,
+    preMoneyM: 32.7,
+    minChequeM: 1.5,
     founders: [
       {
         name: 'Jeffrey Sterling',
@@ -1308,7 +1308,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Mobile commuters want prestige Hollywood entertainment, not amateur clips or hour-long TV episodes.',
       'We produce big-budget ten-minute mobile shows engineered to rotate smoothly between portrait and landscape.',
-      'INR 6,00,000 Cr global mobile video market, growing 25% yearly on commuter smartphones.',
+      '$72B global mobile video market, growing 25% yearly on commuter smartphones.',
     ],
     grossExitMultiple: 0.05,
     yearsToExit: 2,
@@ -1326,9 +1326,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: 'Prototype press ready',
-    roundSizeCr: 45,
-    preMoneyCr: 160,
-    minChequeCr: 6,
+    roundSizeM: 5.3,
+    preMoneyM: 18.7,
+    minChequeM: 0.7,
     founders: [
       {
         name: 'Douglas Mercer',
@@ -1347,7 +1347,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Making fresh cold-pressed organic juice at home is messy, noisy, and takes thirty minutes.',
       'Our connected countertop press squeezes sealed organic produce packs with zero cleanup.',
-      'INR 1,50,000 Cr US health-beverage market, growing 15% yearly among wellness-focused households.',
+      '$18B US health-beverage market, growing 15% yearly among wellness-focused households.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 2,
@@ -1365,9 +1365,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2012,
     yearRange: '2011 to 2013',
     traction: '~6 metro locations',
-    roundSizeCr: 40,
-    preMoneyCr: 180,
-    minChequeCr: 8,
+    roundSizeM: 4.7,
+    preMoneyM: 21,
+    minChequeM: 0.95,
     founders: [
       {
         name: 'Adam Novak',
@@ -1399,7 +1399,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Small startups and freelancers are locked out of prime offices by rigid multi-year leases.',
       'We lease whole floors, renovate them stylishly, and sublease flexible desks month-to-month.',
-      'INR 40,00,000 Cr global office real estate market, shifting toward flexible startup workspaces.',
+      '$480B global office real estate market, shifting toward flexible startup workspaces.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 9,
@@ -1417,9 +1417,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 1998,
     yearRange: '1997 to 1999',
     traction: 'First automated hub',
-    roundSizeCr: 55,
-    preMoneyCr: 200,
-    minChequeCr: 8,
+    roundSizeM: 6.4,
+    preMoneyM: 23.3,
+    minChequeM: 0.95,
     founders: [
       {
         name: 'Howard Sterling',
@@ -1438,7 +1438,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'American households spend hours every week driving to supermarkets and waiting in checkout lines.',
       'We build robotic warehouses and own delivery vans to bring groceries in 30-minute windows.',
-      'INR 35,00,000 Cr US supermarket industry, ready to move online as home internet spreads.',
+      '$420B US supermarket industry, ready to move online as home internet spreads.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 3,
@@ -1456,9 +1456,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 1999,
     yearRange: '1998 to 2000',
     traction: '~18K early shoppers',
-    roundSizeCr: 30,
-    preMoneyCr: 110,
-    minChequeCr: 5,
+    roundSizeM: 3.5,
+    preMoneyM: 12.8,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Catherine Mercer',
@@ -1477,7 +1477,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Pet owners hate hauling heavy kibble bags home from specialty stores every single month.',
       'We ship pet food, toys, and supplies nationwide directly to pet owners’ doorsteps.',
-      'INR 2,00,000 Cr US pet care market, growing steadily as online shopping takes off.',
+      '$24B US pet care market, growing steadily as online shopping takes off.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 2,
@@ -1495,9 +1495,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~1,800 bookings/wk',
-    roundSizeCr: 24,
-    preMoneyCr: 95,
-    minChequeCr: 4,
+    roundSizeM: 2.8,
+    preMoneyM: 11.1,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Evelyn Tan',
@@ -1529,7 +1529,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Booking a trustworthy home cleaner requires phone tag, cash payments, and unpredictable hourly quotes.',
       'Our on-demand platform lets homeowners book vetted cleaners online at a flat hourly rate.',
-      'INR 4,00,000 Cr US home cleaning market, digitising rapidly with on-demand mobile apps.',
+      '$48B US home cleaning market, digitising rapidly with on-demand mobile apps.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 2,
@@ -1547,9 +1547,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~180K audio units sold',
-    roundSizeCr: 45,
-    preMoneyCr: 190,
-    minChequeCr: 8,
+    roundSizeM: 5.3,
+    preMoneyM: 22.2,
+    minChequeM: 0.95,
     founders: [
       {
         name: 'Farid Mansoor',
@@ -1581,7 +1581,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Health-conscious consumers have no stylish everyday wearable that tracks sleep and movement seamlessly.',
       'We design sleek wireless wristbands and speakers paired with a personal health coaching app.',
-      'INR 2,50,000 Cr consumer wearables market, accelerating as smartphone health tracking takes off.',
+      '$30B consumer wearables market, accelerating as smartphone health tracking takes off.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 6,
@@ -1599,9 +1599,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2018,
     yearRange: '2017 to 2019',
     traction: '~80K monthly rides',
-    roundSizeCr: 65,
-    preMoneyCr: 240,
-    minChequeCr: 10,
+    roundSizeM: 7.6,
+    preMoneyM: 28,
+    minChequeM: 1,
     founders: [
       {
         name: 'Brenton Keller',
@@ -1620,7 +1620,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Short two-mile city trips clog streets with cars and cost too much by taxi.',
       'We deploy dockless electric scooters unlocked by smartphone for quick last-mile urban rides.',
-      'INR 5,00,000 Cr global micro-mobility market, growing fast with dense city traffic.',
+      '$60B global micro-mobility market, growing fast with dense city traffic.',
     ],
     grossExitMultiple: 0.05,
     yearsToExit: 5,
@@ -1642,9 +1642,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~45K waitlist signups',
-    roundSizeCr: 18,
-    preMoneyCr: 68,
-    minChequeCr: 3,
+    roundSizeM: 2.1,
+    preMoneyM: 7.9,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Hannah Reid',
@@ -1689,7 +1689,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Non-designers struggle with complex desktop graphics suites just to make simple posters or decks.',
       'Our drag-and-drop browser tool lets anyone create polished graphics from ready templates.',
-      'INR 1,00,000 Cr global visual communication market, booming with social media marketing.',
+      '$12B global visual communication market, booming with social media marketing.',
     ],
     grossExitMultiple: 55,
     yearsToExit: 10,
@@ -1707,9 +1707,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2010,
     yearRange: '2009 to 2011',
     traction: '~9,000 paying stores',
-    roundSizeCr: 32,
-    preMoneyCr: 110,
-    minChequeCr: 5,
+    roundSizeM: 3.7,
+    preMoneyM: 12.8,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Felix Richter',
@@ -1741,7 +1741,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Independent merchants cannot launch online stores without hiring expensive web agencies and server engineers.',
       'Our hosted software lets any brand open a custom online shop in one afternoon.',
-      'INR 25,00,000 Cr global SMB retail market, shifting rapidly toward direct online storefronts.',
+      '$300B global SMB retail market, shifting rapidly toward direct online storefronts.',
     ],
     grossExitMultiple: 50,
     yearsToExit: 8,
@@ -1759,9 +1759,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2007,
     yearRange: '2006 to 2008',
     traction: '~450 Nordic shops',
-    roundSizeCr: 10,
-    preMoneyCr: 45,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 5.3,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Sebastian Lind',
@@ -1793,7 +1793,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'European online shoppers distrust typing credit cards upfront before seeing delivered parcels.',
       'We pay merchants instantly and let shoppers settle invoices after their parcel arrives.',
-      'INR 10,00,000 Cr European e-commerce market, growing 20% yearly as cross-border shopping rises.',
+      '$120B European e-commerce market, growing 20% yearly as cross-border shopping rises.',
     ],
     grossExitMultiple: 18,
     yearsToExit: 12,
@@ -1811,9 +1811,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~90K cardholders',
-    roundSizeCr: 15,
-    preMoneyCr: 65,
-    minChequeCr: 3,
+    roundSizeM: 1.8,
+    preMoneyM: 7.6,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Anton Sokolov',
@@ -1845,7 +1845,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Travellers and expats lose 4% to 6% on hidden bank currency exchange fees abroad.',
       'Our mobile travel card converts currencies at real interbank rates with instant spend alerts.',
-      'INR 15,00,000 Cr European retail banking market, opening up via mobile fintech regulations.',
+      '$180B European retail banking market, opening up via mobile fintech regulations.',
     ],
     grossExitMultiple: 35,
     yearsToExit: 9,
@@ -1863,9 +1863,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2014,
     yearRange: '2013 to 2015',
     traction: '~25K daily rides',
-    roundSizeCr: 60,
-    preMoneyCr: 220,
-    minChequeCr: 8,
+    roundSizeM: 7,
+    preMoneyM: 25.7,
+    minChequeM: 0.95,
     founders: [
       {
         name: 'Kenneth Tan',
@@ -1915,9 +1915,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~18K daily rides',
-    roundSizeCr: 30,
-    preMoneyCr: 120,
-    minChequeCr: 5,
+    roundSizeM: 3.5,
+    preMoneyM: 14,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Rizky Pratama',
@@ -1967,9 +1967,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2014,
     yearRange: '2013 to 2015',
     traction: '~40K card signups',
-    roundSizeCr: 45,
-    preMoneyCr: 160,
-    minChequeCr: 6,
+    roundSizeM: 5.3,
+    preMoneyM: 18.7,
+    minChequeM: 0.7,
     founders: [
       {
         name: 'Gabriel Costa',
@@ -2001,7 +2001,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Five big Brazilian banks charge punishing card fees and force customers into slow branches.',
       'We issue a zero-fee digital credit card managed completely from a clean smartphone app.',
-      'INR 20,00,000 Cr Latin American banking market, ripe for digital disruption on smartphones.',
+      '$240B Latin American banking market, ripe for digital disruption on smartphones.',
     ],
     grossExitMultiple: 48,
     yearsToExit: 7,
@@ -2019,9 +2019,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2000,
     yearRange: '1999 to 2001',
     traction: '~28K registered users',
-    roundSizeCr: 30,
-    preMoneyCr: 110,
-    minChequeCr: 5,
+    roundSizeM: 3.5,
+    preMoneyM: 12.8,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Lucas Herrera',
@@ -2071,9 +2071,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~8M active users',
-    roundSizeCr: 40,
-    preMoneyCr: 160,
-    minChequeCr: 6,
+    roundSizeM: 4.7,
+    preMoneyM: 18.7,
+    minChequeM: 0.7,
     founders: [
       {
         name: 'Lin Feng',
@@ -2092,7 +2092,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Mobile readers wade through cluttered portals edited manually instead of seeing relevant stories.',
       'Our machine-learning feed personalises news and short media automatically for every phone user.',
-      'INR 10,00,000 Cr global mobile ad market, surging 30% yearly with smartphone screen time.',
+      '$120B global mobile ad market, surging 30% yearly with smartphone screen time.',
     ],
     grossExitMultiple: 65,
     yearsToExit: 9,
@@ -2109,10 +2109,10 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     countryCode: 'NG',
     year: 2017,
     yearRange: '2016 to 2018',
-    traction: '~INR 600 Cr TPV',
-    roundSizeCr: 28,
-    preMoneyCr: 110,
-    minChequeCr: 4,
+    traction: '~$90M TPV',
+    roundSizeM: 3.3,
+    preMoneyM: 12.8,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Femi Babatunde',
@@ -2144,7 +2144,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'African businesses cannot accept cross-border payments easily across fragmented local banks and wallets.',
       'Our unified API lets global and local merchants process African cards and mobile money.',
-      'INR 8,00,000 Cr African digital payments market, growing 25% yearly with mobile commerce.',
+      '$96B African digital payments market, growing 25% yearly with mobile commerce.',
     ],
     grossExitMultiple: 16,
     yearsToExit: 5,
@@ -2162,9 +2162,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2016,
     yearRange: '2015 to 2017',
     traction: '~600 live merchants',
-    roundSizeCr: 8,
-    preMoneyCr: 34,
-    minChequeCr: 2,
+    roundSizeM: 0.95,
+    preMoneyM: 4,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Chidi Okafor',
@@ -2196,7 +2196,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Nigerian online merchants lose nearly half their sales to broken legacy card gateways.',
       'We built a reliable modern checkout helping local merchants accept cards in minutes.',
-      'INR 1,50,000 Cr West African online commerce market, expanding rapidly on mobile.',
+      '$18B West African online commerce market, expanding rapidly on mobile.',
     ],
     grossExitMultiple: 12,
     yearsToExit: 4,
@@ -2218,9 +2218,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~200 bookings/wk',
-    roundSizeCr: 25,
-    preMoneyCr: 95,
-    minChequeCr: 4,
+    roundSizeM: 2.9,
+    preMoneyM: 11.1,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Jonas Bauer',
@@ -2252,7 +2252,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'European city hotels are overpriced during trade fairs while private apartments sit empty.',
       'Our platform lists verified private city apartments for short stays across major European hubs.',
-      'INR 25,00,000 Cr global lodging market, shifting online with budget weekend travellers.',
+      '$300B global lodging market, shifting online with budget weekend travellers.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 7,
@@ -2270,9 +2270,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~120 bookings/wk',
-    roundSizeCr: 12,
-    preMoneyCr: 48,
-    minChequeCr: 2,
+    roundSizeM: 1.4,
+    preMoneyM: 5.6,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Markus Lindner',
@@ -2291,7 +2291,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Business and leisure travellers across Europe want affordable homelike flats over cramped hotels.',
       'We connect local apartment hosts with European travellers through insured online bookings.',
-      'INR 10,00,000 Cr European short-stay market, growing steadily with low-cost airlines.',
+      '$120B European short-stay market, growing steadily with low-cost airlines.',
     ],
     grossExitMultiple: 0.3,
     yearsToExit: 6,
@@ -2309,9 +2309,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~400 rides/day',
-    roundSizeCr: 20,
-    preMoneyCr: 78,
-    minChequeCr: 4,
+    roundSizeM: 2.3,
+    preMoneyM: 9.1,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Oliver Shaw',
@@ -2343,7 +2343,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Licensed black-cab drivers cruise empty while city commuters stand in rain waving for rides.',
       'Our smartphone app connects passengers directly with nearby licensed city cabs in two taps.',
-      'INR 8,00,000 Cr global urban taxi market, modernising rapidly with GPS smartphones.',
+      '$96B global urban taxi market, modernising rapidly with GPS smartphones.',
     ],
     grossExitMultiple: 0.2,
     yearsToExit: 5,
@@ -2361,9 +2361,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2012,
     yearRange: '2011 to 2013',
     traction: '~6,000 indie stores',
-    roundSizeCr: 12,
-    preMoneyCr: 46,
-    minChequeCr: 2,
+    roundSizeM: 1.4,
+    preMoneyM: 5.4,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Oskar Holm',
@@ -2395,7 +2395,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Independent fashion and art makers find existing online store builders clunky and pricey.',
       'We offer free, stylish DIY online storefronts paired with a curated global discovery feed.',
-      'INR 25,00,000 Cr global SMB retail market, expanding fast with indie maker brands.',
+      '$300B global SMB retail market, expanding fast with indie maker brands.',
     ],
     grossExitMultiple: 0.4,
     yearsToExit: 6,
@@ -2413,9 +2413,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~1,800 live shops',
-    roundSizeCr: 10,
-    preMoneyCr: 38,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 4.4,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Connor MacLeod',
@@ -2447,7 +2447,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Growing online brands outgrow rigid templates but cannot afford custom enterprise commerce platforms.',
       'We built a flexible cloud e-commerce engine giving web developers full checkout customisation.',
-      'INR 25,00,000 Cr global online retail market, migrating rapidly to cloud storefront software.',
+      '$300B global online retail market, migrating rapidly to cloud storefront software.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 7,
@@ -2465,9 +2465,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2014,
     yearRange: '2013 to 2015',
     traction: '~400 retail clinics',
-    roundSizeCr: 14,
-    preMoneyCr: 54,
-    minChequeCr: 3,
+    roundSizeM: 1.6,
+    preMoneyM: 6.3,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Avi Goldstein',
@@ -2486,7 +2486,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Patients and car owners delay essential bills because credit cards carry steep compounding interest.',
       'We let shoppers split larger healthcare, auto, and retail bills into interest-free instalments.',
-      'INR 8,00,000 Cr Asia-Pacific retail credit market, shifting toward transparent instalment plans.',
+      '$96B Asia-Pacific retail credit market, shifting toward transparent instalment plans.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 8,
@@ -2504,9 +2504,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2000,
     yearRange: '1999 to 2001',
     traction: '~32K registered users',
-    roundSizeCr: 28,
-    preMoneyCr: 105,
-    minChequeCr: 5,
+    roundSizeM: 3.3,
+    preMoneyM: 12.3,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Santiago Ruiz',
@@ -2556,9 +2556,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2012,
     yearRange: '2011 to 2013',
     traction: '~14K daily rides',
-    roundSizeCr: 24,
-    preMoneyCr: 92,
-    minChequeCr: 4,
+    roundSizeM: 2.8,
+    preMoneyM: 10.7,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Rafael Almeida',
@@ -2590,7 +2590,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Latin American commuters struggle to hail safe metered taxis at night without long waits.',
       'Our mobile app dispatches registered local cab drivers with real-time GPS tracking.',
-      'INR 6,00,000 Cr Latin American urban transit market, growing fast on smartphone adoption.',
+      '$72B Latin American urban transit market, growing fast on smartphone adoption.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 6,
@@ -2608,9 +2608,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2020,
     yearRange: '2019 to 2021',
     traction: '~18K event hosts',
-    roundSizeCr: 50,
-    preMoneyCr: 220,
-    minChequeCr: 8,
+    roundSizeM: 5.8,
+    preMoneyM: 25.7,
+    minChequeM: 0.95,
     founders: [
       {
         name: 'Callum Reid',
@@ -2629,7 +2629,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Organising large conferences online feels flat because webinars lack networking booths or hallways.',
       'Our browser venue hosts live stages, expo booths, and random one-on-one attendee networking.',
-      'INR 8,00,000 Cr global events industry, surging online as remote work goes mainstream.',
+      '$96B global events industry, surging online as remote work goes mainstream.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 3,
@@ -2647,9 +2647,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2020,
     yearRange: '2019 to 2021',
     traction: '~4,500 daily orders',
-    roundSizeCr: 45,
-    preMoneyCr: 180,
-    minChequeCr: 6,
+    roundSizeM: 5.3,
+    preMoneyM: 21,
+    minChequeM: 0.7,
     founders: [
       {
         name: 'Emre Yilmaz',
@@ -2681,7 +2681,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'European city dwellers hate planning weekly grocery trips when they only need tonight’s ingredients.',
       'We run neighbourhood dark stores and deliver supermarket items by e-bike in ten minutes.',
-      'INR 30,00,000 Cr European grocery market, shifting rapidly toward instant urban convenience.',
+      '$360B European grocery market, shifting rapidly toward instant urban convenience.',
     ],
     grossExitMultiple: 0.15,
     yearsToExit: 3,
@@ -2699,9 +2699,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2016,
     yearRange: '2015 to 2017',
     traction: '~400K daily rides',
-    roundSizeCr: 45,
-    preMoneyCr: 170,
-    minChequeCr: 6,
+    roundSizeM: 5.3,
+    preMoneyM: 19.8,
+    minChequeM: 0.7,
     founders: [
       {
         name: 'Chen Hao',
@@ -2733,7 +2733,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Subway commuters and campus students waste time walking the last mile without docked bikes.',
       'Our bright dockless bicycles unlock via QR codes and park anywhere across cities.',
-      'INR 4,00,000 Cr Asian urban commuter market, exploding with mobile QR payment adoption.',
+      '$48B Asian urban commuter market, exploding with mobile QR payment adoption.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 3,
@@ -2751,9 +2751,9 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     year: 2019,
     yearRange: '2018 to 2020',
     traction: '~12K biobank samples',
-    roundSizeCr: 22,
-    preMoneyCr: 88,
-    minChequeCr: 4,
+    roundSizeM: 2.6,
+    preMoneyM: 10.3,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Emeka Nwosu',
@@ -2772,7 +2772,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Global drug discovery ignores African genetics, causing treatments to underperform for African patients.',
       'We build a pan-African genomic biobank partnering with hospitals to power global pharma research.',
-      'INR 5,00,000 Cr global genomics research market, growing 20% yearly with precision medicine.',
+      '$60B global genomics research market, growing 20% yearly with precision medicine.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 4,

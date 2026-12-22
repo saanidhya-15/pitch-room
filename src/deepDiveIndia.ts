@@ -492,7 +492,7 @@ export const INDIA_DEAL_CONTENT: Record<string, DealContentEntry> = {
       moat:
         'Personalised stylist feeds and an inventory-light network of affordable regional sellers offer massive variety without warehousing risk.',
       insight:
-        'Women outside metros want trendy ethnic and casual fashion under ₹500, a segment ignored by premium portals; personalised discovery makes browsing huge unbranded catalogues easy.',
+        'Women outside metros want trendy ethnic and casual fashion under $8, a segment ignored by premium portals; personalised discovery makes browsing huge unbranded catalogues easy.',
     },
   },
   koo: {

@@ -1504,11 +1504,11 @@
             <div class="hud-right-col">
               <div class="px-box-dark hud-fund-big">
                 <span class="hud-fund-kicker">CASH LEFT</span>
-                <span id="hud-fund-label" class="hud-fund-amount">₹300 Cr</span>
+                <span id="hud-fund-label" class="hud-fund-amount">$35M</span>
               </div>
               <div id="hud-value-meter" class="px-box-dark hud-value-meter">
                 <span class="hud-fund-kicker">FUND VALUE</span>
-                <span id="hud-value-label" class="hud-value-amount">₹300 Cr</span>
+                <span id="hud-value-label" class="hud-value-amount">$35M</span>
               </div>
             </div>
           </div>
@@ -1579,21 +1579,21 @@
           <!-- CHEQUE SLIDER DRAWER (opens on Invest) -->
           <div id="cheque-drawer" class="px-box-dark hidden interactive">
             <div class="cheque-top-row">
-              <span id="cheque-range-label">Min ₹2 Cr • Max ₹300 Cr</span>
+              <span id="cheque-range-label">Min $250K • Max $35M</span>
               <span id="live-stake-label" class="stake-badge">Stake: 0.0%</span>
             </div>
             <div class="cheque-controls-row">
-              <input id="cheque-slider" class="cheque-slider" type="range" min="2" max="300" step="1" value="2" aria-label="Cheque amount slider">
+              <input id="cheque-slider" class="cheque-slider" type="range" min="0" max="10" step="1" value="0" aria-label="Cheque amount slider">
               <label class="cheque-num-wrap">
-                <span>₹</span>
-                <input id="cheque-number" class="cheque-num-input" type="number" min="2" max="300" step="0.5" value="2" aria-label="Cheque amount in INR Cr">
-                <span>Cr</span>
+                <span>$</span>
+                <input id="cheque-number" class="cheque-num-input" type="number" min="0.25" max="35" step="any" value="0.25" aria-label="Cheque amount in USD millions">
+                <span>M</span>
               </label>
             </div>
             <div class="cheque-btn-row">
               <button id="btn-cheque-back" class="px-btn" type="button">BACK</button>
               <button id="btn-confirm-cheque" class="px-btn px-btn-green" type="button">
-                CONFIRM ₹2 Cr <span class="kbd-hint">↵</span>
+                CONFIRM $250K <span class="kbd-hint">↵</span>
               </button>
             </div>
           </div>
@@ -1626,11 +1626,11 @@
           <div class="mode-grid" role="radiogroup" aria-label="Fund mode">
             <button id="btn-mode-quick" class="mode-btn active" type="button" data-mode="quick">
               <span class="mode-btn-title">Quick Fund</span>
-              <span class="mode-btn-sub">INR 300 Cr</span>
+              <span class="mode-btn-sub">$35M</span>
             </button>
             <button id="btn-mode-full" class="mode-btn" type="button" data-mode="full">
               <span class="mode-btn-title">Full Fund</span>
-              <span class="mode-btn-sub">INR 500 Cr</span>
+              <span class="mode-btn-sub">$60M</span>
             </button>
           </div>
           <input id="title-fund-name-input" class="title-fund-input" type="text" maxlength="24" placeholder="Fund Name (e.g. Pixel Capital)" aria-label="Fund name" autocomplete="off">
@@ -1714,7 +1714,7 @@
           <div id="news-flash-list" style="display:flex;flex-direction:column;gap:6px;"></div>
           <div id="news-value-summary" class="news-value-summary">
             <span>FUND VALUE</span>
-            <span id="news-value-delta">₹300 Cr</span>
+            <span id="news-value-delta">$35M</span>
           </div>
           <button id="btn-close-news-flash" class="px-btn px-btn-gold" style="width:100%;" type="button">
             CONTINUE <span class="kbd-hint">↵</span>

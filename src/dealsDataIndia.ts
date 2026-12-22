@@ -23,9 +23,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2016,
     yearRange: '2015 to 2017',
     traction: '~20% MoM GMV',
-    roundSizeCr: 8,
-    preMoneyCr: 32,
-    minChequeCr: 2,
+    roundSizeM: 0.95,
+    preMoneyM: 3.7,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Aarav Kulkarni',
@@ -57,7 +57,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Small-town shoppers distrust online marketplaces and prefer buying through people they already know.',
       'Our app lets local resellers share unbranded supplier catalogues over everyday chat apps.',
-      'INR 40,000 Cr unorganised retail market, growing 25% yearly as cheap mobile data spreads.',
+      '$6B unorganised retail market, growing 25% yearly as cheap mobile data spreads.',
     ],
     grossExitMultiple: 38,
     yearsToExit: 8,
@@ -82,9 +82,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2010,
     yearRange: '2009 to 2011',
     traction: '~350K monthly visits',
-    roundSizeCr: 5,
-    preMoneyCr: 20,
-    minChequeCr: 2,
+    roundSizeM: 0.6,
+    preMoneyM: 2.3,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Kabir Malhotra',
@@ -116,7 +116,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Urban diners struggle to find updated restaurant menus, prices, or honest reviews online.',
       'We scan and digitise local restaurant menus with searchable listings and user ratings.',
-      'INR 15,000 Cr urban dining market, expanding fast as young metro incomes rise.',
+      '$3.5B urban dining market, expanding fast as young metro incomes rise.',
     ],
     grossExitMultiple: 42,
     yearsToExit: 11,
@@ -134,9 +134,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~1,200 live merchants',
-    roundSizeCr: 15,
-    preMoneyCr: 60,
-    minChequeCr: 3,
+    roundSizeM: 1.8,
+    preMoneyM: 7,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Vikram Nair',
@@ -168,7 +168,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Indian online businesses wait weeks for bank approvals and lose sales to clunky checkouts.',
       'We built a developer-friendly payment gateway with instant onboarding and clean checkout flows.',
-      'INR 60,000 Cr digital payments market, surging 35% yearly with smartphone commerce growth.',
+      '$9.5B digital payments market, surging 35% yearly with smartphone commerce growth.',
     ],
     grossExitMultiple: 45,
     yearsToExit: 7,
@@ -192,10 +192,10 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     countryCode: 'IN',
     year: 2014,
     yearRange: '2013 to 2015',
-    traction: '~INR 20 Cr ARR',
-    roundSizeCr: 20,
-    preMoneyCr: 80,
-    minChequeCr: 5,
+    traction: '~$3.3M ARR',
+    roundSizeM: 2.3,
+    preMoneyM: 9.3,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Meera Deshmukh',
@@ -214,7 +214,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Counterfeit cosmetics flood general marketplaces, leaving Indian shoppers wary of buying beauty online.',
       'We run an inventory-led beauty store sourcing authentic brands directly from manufacturers.',
-      'INR 50,000 Cr Indian beauty market, growing 18% yearly as female workforce participation rises.',
+      '$8B Indian beauty market, growing 18% yearly as female workforce participation rises.',
     ],
     grossExitMultiple: 35,
     yearsToExit: 7,
@@ -232,9 +232,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2012,
     yearRange: '2011 to 2013',
     traction: '~1,500 orders/month',
-    roundSizeCr: 22,
-    preMoneyCr: 90,
-    minChequeCr: 5,
+    roundSizeM: 2.6,
+    preMoneyM: 10.5,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Arjun Khanna',
@@ -266,7 +266,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Prescription eyewear in India is overpriced by middlemen and inconsistent in lens quality.',
       'We manufacture frames in-house and sell directly online with doorstep eye checkups.',
-      'INR 25,000 Cr Indian eyewear market, growing 16% yearly with rising screen time.',
+      '$4.5B Indian eyewear market, growing 16% yearly with rising screen time.',
     ],
     grossExitMultiple: 28,
     yearsToExit: 10,
@@ -284,9 +284,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2009,
     yearRange: '2008 to 2010',
     traction: '~120 orders/day',
-    roundSizeCr: 5,
-    preMoneyCr: 22,
-    minChequeCr: 2,
+    roundSizeM: 0.6,
+    preMoneyM: 2.6,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Varun Agarwal',
@@ -318,7 +318,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Indian shoppers lack reliable online retail because credit cards and courier networks barely work.',
       'We sell books online with cash-on-delivery and our own fast city delivery fleet.',
-      'INR 1,50,000 Cr Indian retail market, shifting online as broadband reaches middle-class homes.',
+      '$31B Indian retail market, shifting online as broadband reaches middle-class homes.',
     ],
     grossExitMultiple: 60,
     yearsToExit: 9,
@@ -336,9 +336,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~100 paying SMBs',
-    roundSizeCr: 5,
-    preMoneyCr: 25,
-    minChequeCr: 2,
+    roundSizeM: 0.6,
+    preMoneyM: 2.9,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Karthik Subramanian',
@@ -370,7 +370,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Global small businesses hate paying steep fees for bloated legacy customer support software.',
       'We built an affordable cloud helpdesk engineered from India for global SMB teams.',
-      'INR 80,000 Cr global support software market, shifting rapidly to self-serve cloud tools.',
+      '$9.5B global support software market, shifting rapidly to self-serve cloud tools.',
     ],
     grossExitMultiple: 40,
     yearsToExit: 10,
@@ -388,9 +388,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~1,500 daily orders',
-    roundSizeCr: 13,
-    preMoneyCr: 52,
-    minChequeCr: 3,
+    roundSizeM: 1.5,
+    preMoneyM: 6.1,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Harsha Reddy',
@@ -435,7 +435,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Most neighbourhood restaurants lack delivery riders, making food ordering slow and unreliable.',
       'We manage our own hyperlocal rider fleet to deliver meals in under 40 minutes.',
-      'INR 30,000 Cr urban food delivery market, growing 30% yearly with busy metro households.',
+      '$4.5B urban food delivery market, growing 30% yearly with busy metro households.',
     ],
     grossExitMultiple: 36,
     yearsToExit: 9,
@@ -453,9 +453,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2017,
     yearRange: '2016 to 2018',
     traction: '~25K active users',
-    roundSizeCr: 10,
-    preMoneyCr: 45,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 5.3,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Lalit Tiwari',
@@ -487,7 +487,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Young Indian earners avoid mutual funds because broker paperwork and commissions feel intimidating.',
       'Our mobile app offers paperless, zero-commission mutual fund investing in three minutes.',
-      'INR 2,50,000 Cr retail investing market, surging as digital KYC and UPI simplify onboarding.',
+      '$38B retail investing market, surging as digital KYC and UPI simplify onboarding.',
     ],
     grossExitMultiple: 30,
     yearsToExit: 7,
@@ -505,9 +505,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~450K active devs',
-    roundSizeCr: 7,
-    preMoneyCr: 30,
-    minChequeCr: 2,
+    roundSizeM: 0.8,
+    preMoneyM: 3.5,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Abhishek Joshi',
@@ -539,7 +539,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Software teams waste hours testing and documenting backend APIs across scattered command-line scripts.',
       'We built a collaborative workspace to design, test, and share APIs effortlessly.',
-      'INR 45,000 Cr global developer tools market, growing 22% yearly with microservices adoption.',
+      '$5.5B global developer tools market, growing 22% yearly with microservices adoption.',
     ],
     grossExitMultiple: 52,
     yearsToExit: 6,
@@ -557,9 +557,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~1,800 bookings/day',
-    roundSizeCr: 14,
-    preMoneyCr: 58,
-    minChequeCr: 3,
+    roundSizeM: 1.6,
+    preMoneyM: 6.8,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Abhinav Garg',
@@ -604,7 +604,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Hiring reliable plumbers, electricians, or salon staff at home is fragmented and unpredictable.',
       'We train, verify, and dispatch standardised home service professionals via one mobile app.',
-      'INR 90,000 Cr urban home services market, growing 20% yearly with dual-income households.',
+      '$14B urban home services market, growing 20% yearly with dual-income households.',
     ],
     grossExitMultiple: 24,
     yearsToExit: 9,
@@ -622,9 +622,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2012,
     yearRange: '2011 to 2013',
     traction: '~1,200 rides/day',
-    roundSizeCr: 25,
-    preMoneyCr: 100,
-    minChequeCr: 5,
+    roundSizeM: 2.9,
+    preMoneyM: 11.7,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Bhavin Saxena',
@@ -656,7 +656,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Indian commuters deal with cab refusals, opaque fares, and unreliable phone-booked taxis.',
       'Our mobile app connects passengers to nearby metered taxis with transparent fare tracking.',
-      'INR 45,000 Cr urban cab market, growing 22% yearly with rising metro congestion.',
+      '$8.5B urban cab market, growing 22% yearly with rising metro congestion.',
     ],
     grossExitMultiple: 2.5,
     yearsToExit: 10,
@@ -678,9 +678,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2016,
     yearRange: '2015 to 2017',
     traction: '~18% MoM GMV',
-    roundSizeCr: 10,
-    preMoneyCr: 38,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 4.4,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Rohan Dalmia',
@@ -712,7 +712,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Micro-entrepreneurs in Tier-2 cities struggle to source stock or arrange nationwide courier shipping.',
       'We give home resellers instant online storefronts, supplier catalogues, and integrated parcel pickup.',
-      'INR 40,000 Cr unorganised apparel market, surging as affordable smartphones reach smaller towns.',
+      '$6B unorganised apparel market, surging as affordable smartphones reach smaller towns.',
     ],
     grossExitMultiple: 0.3,
     yearsToExit: 5,
@@ -730,9 +730,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2019,
     yearRange: '2018 to 2020',
     traction: '~22% MoM orders',
-    roundSizeCr: 14,
-    preMoneyCr: 52,
-    minChequeCr: 3,
+    roundSizeM: 1.6,
+    preMoneyM: 6.1,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Vivek Khanna',
@@ -764,7 +764,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'First-time Indian internet shoppers find text-heavy product pages confusing and hard to trust.',
       'We stream vernacular live-video product demos where hosts answer shopper questions in real time.',
-      'INR 35,000 Cr vernacular commerce market, growing 30% yearly with cheap video streaming.',
+      '$5B vernacular commerce market, growing 30% yearly with cheap video streaming.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 4,
@@ -782,9 +782,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2009,
     yearRange: '2008 to 2010',
     traction: '~300K monthly visits',
-    roundSizeCr: 6,
-    preMoneyCr: 24,
-    minChequeCr: 2,
+    roundSizeM: 0.7,
+    preMoneyM: 2.8,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Deapesh Patel',
@@ -816,7 +816,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'City residents have no trusted guide to discover neighbourhood restaurants, bars, or local spots.',
       'We built a community-driven local dining and nightlife review portal across Indian metros.',
-      'INR 15,000 Cr urban dining market, accelerating as metro internet penetration doubles.',
+      '$3B urban dining market, accelerating as metro internet penetration doubles.',
     ],
     grossExitMultiple: 0.3,
     yearsToExit: 5,
@@ -834,9 +834,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2014,
     yearRange: '2014 to 2016',
     traction: '~1,400 daily orders',
-    roundSizeCr: 18,
-    preMoneyCr: 70,
-    minChequeCr: 4,
+    roundSizeM: 2.1,
+    preMoneyM: 8.2,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Harshil Shah',
@@ -868,7 +868,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Ordering lunch by phone from local kitchens is slow, error-prone, and lacks menu clarity.',
       'Our mobile-only app aggregates nearby restaurant menus with one-tap ordering and live status.',
-      'INR 30,000 Cr urban food ordering market, growing 30% yearly on smartphone adoption.',
+      '$5B urban food ordering market, growing 30% yearly on smartphone adoption.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 2,
@@ -886,9 +886,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~900 daily orders',
-    roundSizeCr: 12,
-    preMoneyCr: 46,
-    minChequeCr: 2,
+    roundSizeM: 1.4,
+    preMoneyM: 5.4,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Kunal Tandon',
@@ -920,7 +920,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Office workers waste time browsing huge restaurant menus when they want one fresh meal.',
       'We curate rotating daily chef specials from partner kitchens with rapid doorstep delivery.',
-      'INR 25,000 Cr metro convenience meal market, expanding rapidly among young IT professionals.',
+      '$4B metro convenience meal market, expanding rapidly among young IT professionals.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 2,
@@ -938,9 +938,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~2,000 bookings/day',
-    roundSizeCr: 16,
-    preMoneyCr: 62,
-    minChequeCr: 3,
+    roundSizeM: 1.9,
+    preMoneyM: 7.2,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Pankaj Bansal',
@@ -972,7 +972,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Homeowners struggle to book verified technicians for AC repair, cleaning, or beauty visits.',
       'Our platform matches customers with background-checked home professionals at fixed upfront prices.',
-      'INR 90,000 Cr Indian home services market, shifting online with busy urban lifestyles.',
+      '$14B Indian home services market, shifting online with busy urban lifestyles.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 5,
@@ -990,9 +990,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2010,
     yearRange: '2009 to 2011',
     traction: '~250 orders/day',
-    roundSizeCr: 8,
-    preMoneyCr: 30,
-    minChequeCr: 2,
+    roundSizeM: 0.95,
+    preMoneyM: 3.5,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Kunal Mehra',
@@ -1024,7 +1024,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Small Indian merchants lack online reach while shoppers hunt for bargains across local stores.',
       'We connect regional sellers directly to bargain-seeking buyers across an asset-light online marketplace.',
-      'INR 1,50,000 Cr Indian retail market, rapidly digitising across Tier-2 and Tier-3 towns.',
+      '$33B Indian retail market, rapidly digitising across Tier-2 and Tier-3 towns.',
     ],
     grossExitMultiple: 0.4,
     yearsToExit: 7,
@@ -1042,9 +1042,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~300 orders/day',
-    roundSizeCr: 10,
-    preMoneyCr: 40,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 4.7,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Rajeshwar Luthra',
@@ -1076,7 +1076,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Budget shoppers outside big metros cannot afford branded electronics and fashion on big portals.',
       'We onboard wholesale market merchants to sell affordable unbranded goods nationwide online.',
-      'INR 1,20,000 Cr value retail market, growing 25% yearly with rising mobile adoption.',
+      '$26B value retail market, growing 25% yearly with rising mobile adoption.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 8,
@@ -1093,10 +1093,10 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     countryCode: 'IN',
     year: 2013,
     yearRange: '2012 to 2014',
-    traction: '~INR 6 Cr ARR',
-    roundSizeCr: 8,
-    preMoneyCr: 30,
-    minChequeCr: 2,
+    traction: '~$1M ARR',
+    roundSizeM: 0.95,
+    preMoneyM: 3.5,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Ritu Chatterjee',
@@ -1128,7 +1128,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Indian shoppers outside metros rarely find authentic skincare and makeup brands in local stores.',
       'We run an online beauty marketplace pairing curated cosmetics with guided shade advice.',
-      'INR 50,000 Cr Indian personal care market, growing 18% yearly on urban aspirations.',
+      '$8.5B Indian personal care market, growing 18% yearly on urban aspirations.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 3,
@@ -1146,9 +1146,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~12K subscribers',
-    roundSizeCr: 10,
-    preMoneyCr: 36,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 4.2,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Shruti Bhandari',
@@ -1180,7 +1180,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Beauty shoppers hesitate to buy full-sized skincare online without sampling products first.',
       'We deliver monthly curated beauty discovery boxes with trial packs from global brands.',
-      'INR 50,000 Cr Indian cosmetics market, expanding fast among young working women.',
+      '$8.5B Indian cosmetics market, expanding fast among young working women.',
     ],
     grossExitMultiple: 0.3,
     yearsToExit: 6,
@@ -1197,10 +1197,10 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     countryCode: 'IN',
     year: 2012,
     yearRange: '2011 to 2013',
-    traction: '~INR 12 Cr ARR',
-    roundSizeCr: 18,
-    preMoneyCr: 65,
-    minChequeCr: 3,
+    traction: '~$2.3M ARR',
+    roundSizeM: 2.1,
+    preMoneyM: 7.6,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Sandeep Singhania',
@@ -1232,7 +1232,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Young Indian consumers overpay for foreign casualwear because local brands lack modern fits.',
       'We design and sell direct-to-consumer basics online, cutting out mall real-estate markups.',
-      'INR 70,000 Cr branded apparel market, growing 15% yearly with online fashion adoption.',
+      '$13B branded apparel market, growing 15% yearly with online fashion adoption.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 4,
@@ -1250,9 +1250,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2011,
     yearRange: '2010 to 2012',
     traction: '~250 paying SMBs',
-    roundSizeCr: 8,
-    preMoneyCr: 32,
-    minChequeCr: 2,
+    roundSizeM: 0.95,
+    preMoneyM: 3.7,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Raghav Nambiar',
@@ -1271,7 +1271,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Growing online companies drown in scattered customer emails, live chats, and support tickets.',
       'We unify email, chat, and self-service support into one clean multi-channel helpdesk.',
-      'INR 80,000 Cr global customer support market, migrating steadily to cloud subscriptions.',
+      '$9.5B global customer support market, migrating steadily to cloud subscriptions.',
     ],
     grossExitMultiple: 0.5,
     yearsToExit: 7,
@@ -1289,9 +1289,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2016,
     yearRange: '2015 to 2017',
     traction: '~18K active users',
-    roundSizeCr: 8,
-    preMoneyCr: 34,
-    minChequeCr: 2,
+    roundSizeM: 0.95,
+    preMoneyM: 4,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Chetan Patwardhan',
@@ -1323,7 +1323,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Salaried Indians struggle to pick the right mutual funds for long-term family goals.',
       'Our automated advisory platform builds and rebalances goal-based mutual fund portfolios online.',
-      'INR 2,50,000 Cr retail wealth market, growing fast as financial literacy spreads digitally.',
+      '$37B retail wealth market, growing fast as financial literacy spreads digitally.',
     ],
     grossExitMultiple: 0.4,
     yearsToExit: 4,
@@ -1341,9 +1341,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2017,
     yearRange: '2016 to 2018',
     traction: '~15K investors',
-    roundSizeCr: 10,
-    preMoneyCr: 38,
-    minChequeCr: 2,
+    roundSizeM: 1.2,
+    preMoneyM: 4.4,
+    minChequeM: 0.25,
     founders: [
       {
         name: 'Ashwin Raghavan',
@@ -1375,7 +1375,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Retail investors unknowingly lose 1% annually to hidden distributor commissions on mutual funds.',
       'We offer direct zero-commission mutual funds plus automated portfolio health tracking.',
-      'INR 2,50,000 Cr Indian mutual fund industry, shifting online after digital KYC rollout.',
+      '$38B Indian mutual fund industry, shifting online after digital KYC rollout.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 4,
@@ -1393,9 +1393,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~4,000 loans issued',
-    roundSizeCr: 14,
-    preMoneyCr: 55,
-    minChequeCr: 3,
+    roundSizeM: 1.6,
+    preMoneyM: 6.4,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Pallavi Saxena',
@@ -1427,7 +1427,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Young Indians without credit cards cannot get small consumer loans from traditional banks.',
       'Our underwriting engine scores alternative smartphone data to approve instant micro-loans online.',
-      'INR 80,000 Cr consumer credit market, booming as e-commerce expands to young earners.',
+      '$13B consumer credit market, booming as e-commerce expands to young earners.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 3,
@@ -1445,9 +1445,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~180K active users',
-    roundSizeCr: 16,
-    preMoneyCr: 60,
-    minChequeCr: 3,
+    roundSizeM: 1.9,
+    preMoneyM: 7,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Mathew Varghese',
@@ -1479,7 +1479,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Sending bank-to-bank money in India requires clunky account numbers, IFSC codes, and long waits.',
       'Our multi-bank mobile app transfers money directly between bank accounts using phone numbers.',
-      'INR 60,000 Cr mobile payments market, accelerating as smartphone banking goes mainstream.',
+      '$9.5B mobile payments market, accelerating as smartphone banking goes mainstream.',
     ],
     grossExitMultiple: 0.4,
     yearsToExit: 3,
@@ -1497,9 +1497,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2015,
     yearRange: '2014 to 2016',
     traction: '~3,500 daily orders',
-    roundSizeCr: 22,
-    preMoneyCr: 85,
-    minChequeCr: 4,
+    roundSizeM: 2.6,
+    preMoneyM: 9.9,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Harpreet Gill',
@@ -1531,7 +1531,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Busy urban families hate spending weekends carrying heavy groceries from crowded local stores.',
       'Our hyperlocal app picks groceries from neighbourhood stores and delivers within two hours.',
-      'INR 2,00,000 Cr Indian grocery market, shifting online with dual-income metro households.',
+      '$31B Indian grocery market, shifting online with dual-income metro households.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 2,
@@ -1549,9 +1549,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2017,
     yearRange: '2016 to 2018',
     traction: '~2,500 daily tasks',
-    roundSizeCr: 18,
-    preMoneyCr: 75,
-    minChequeCr: 4,
+    roundSizeM: 2.1,
+    preMoneyM: 8.8,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Kabeer Menon',
@@ -1583,7 +1583,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'City residents waste hours in traffic running small errands, pickups, and grocery trips.',
       'Our chat-based concierge dispatches nearby riders to pick up and deliver anything fast.',
-      'INR 50,000 Cr urban hyperlocal delivery market, growing rapidly with metro congestion.',
+      '$7.5B urban hyperlocal delivery market, growing rapidly with metro congestion.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 6,
@@ -1601,9 +1601,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2018,
     yearRange: '2017 to 2019',
     traction: '~2,200 cars/month',
-    roundSizeCr: 34,
-    preMoneyCr: 120,
-    minChequeCr: 5,
+    roundSizeM: 4,
+    preMoneyM: 14,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Amitabh Bhasin',
@@ -1635,7 +1635,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Car owners face steep dealer service bills or untrustworthy local garages with fake spares.',
       'We standardise independent car workshops with central spare parts and transparent app pricing.',
-      'INR 60,000 Cr Indian auto aftermarket, expanding steadily with rising private car ownership.',
+      '$9B Indian auto aftermarket, expanding steadily with rising private car ownership.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 5,
@@ -1653,9 +1653,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2016,
     yearRange: '2015 to 2017',
     traction: '~250K paid learners',
-    roundSizeCr: 50,
-    preMoneyCr: 220,
-    minChequeCr: 10,
+    roundSizeM: 5.8,
+    preMoneyM: 25.7,
+    minChequeM: 1,
     founders: [
       {
         name: 'Suresh Menon',
@@ -1687,7 +1687,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'School students rely on rote memorisation because quality visual coaching barely exists outside metros.',
       'We deliver animated video lessons and adaptive quizzes on tablets for K-12 learners.',
-      'INR 1,80,000 Cr Indian tutoring market, shifting digital with cheap smartphones and data.',
+      '$27B Indian tutoring market, shifting digital with cheap smartphones and data.',
     ],
     grossExitMultiple: 0.05,
     yearsToExit: 8,
@@ -1705,9 +1705,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~4M downloads',
-    roundSizeCr: 42,
-    preMoneyCr: 160,
-    minChequeCr: 6,
+    roundSizeM: 4.9,
+    preMoneyM: 18.7,
+    minChequeM: 0.7,
     founders: [
       {
         name: 'Devansh Oberoi',
@@ -1744,9 +1744,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~1,800 room nights/mo',
-    roundSizeCr: 12,
-    preMoneyCr: 48,
-    minChequeCr: 3,
+    roundSizeM: 1.4,
+    preMoneyM: 5.6,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Prakash Sundaram',
@@ -1778,7 +1778,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Budget travellers in smaller Indian towns cannot book verified homestays or lodges online.',
       'We aggregate verified budget stays and homestays across hundreds of Indian towns.',
-      'INR 40,000 Cr domestic travel market, growing 18% yearly with middle-class weekend trips.',
+      '$7B domestic travel market, growing 18% yearly with middle-class weekend trips.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 4,
@@ -1796,9 +1796,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2013,
     yearRange: '2012 to 2014',
     traction: '~12K verified listings',
-    roundSizeCr: 15,
-    preMoneyCr: 65,
-    minChequeCr: 3,
+    roundSizeM: 1.8,
+    preMoneyM: 7.6,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Dheeraj Chauhan',
@@ -1830,7 +1830,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Property portals are cluttered with fake broker ads, outdated flats, and zero photos.',
       'Our team physically photographs and map-verifies every rental flat before listing it.',
-      'INR 70,000 Cr urban rental and real-estate market, expanding with metro migration.',
+      '$12B urban rental and real-estate market, expanding with metro migration.',
     ],
     grossExitMultiple: 0.3,
     yearsToExit: 4,
@@ -1848,9 +1848,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2012,
     yearRange: '2011 to 2013',
     traction: '~800 daily orders',
-    roundSizeCr: 15,
-    preMoneyCr: 58,
-    minChequeCr: 3,
+    roundSizeM: 1.8,
+    preMoneyM: 6.8,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Rajeev Thakur',
@@ -1882,7 +1882,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Indian supermarkets lack online ordering, forcing working families into tedious weekly store trips.',
       'We partner with large supermarket chains to deliver full grocery baskets in three hours.',
-      'INR 2,00,000 Cr Indian grocery market, modernising steadily across major IT hubs.',
+      '$38B Indian grocery market, modernising steadily across major IT hubs.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 6,
@@ -1900,9 +1900,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2014,
     yearRange: '2013 to 2015',
     traction: '~2,000 daily orders',
-    roundSizeCr: 16,
-    preMoneyCr: 62,
-    minChequeCr: 3,
+    roundSizeM: 1.9,
+    preMoneyM: 7.2,
+    minChequeM: 0.35,
     founders: [
       {
         name: 'Tariq Siddiqui',
@@ -1934,7 +1934,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Women outside big metros struggle to discover affordable ethnic wear tailored to their style.',
       'Our personal stylist app curates unbranded women’s fashion directly from small boutiques.',
-      'INR 65,000 Cr women’s fashion market, growing 20% yearly with mobile shopping.',
+      '$11B women’s fashion market, growing 20% yearly with mobile shopping.',
     ],
     grossExitMultiple: 0.1,
     yearsToExit: 6,
@@ -1952,9 +1952,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2020,
     yearRange: '2019 to 2021',
     traction: '~1.5M downloads',
-    roundSizeCr: 28,
-    preMoneyCr: 110,
-    minChequeCr: 5,
+    roundSizeM: 3.3,
+    preMoneyM: 12.8,
+    minChequeM: 0.6,
     founders: [
       {
         name: 'Gautam Hegde',
@@ -2004,9 +2004,9 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     year: 2020,
     yearRange: '2019 to 2021',
     traction: '~18K paid learners',
-    roundSizeCr: 22,
-    preMoneyCr: 88,
-    minChequeCr: 4,
+    roundSizeM: 2.6,
+    preMoneyM: 10.3,
+    minChequeM: 0.45,
     founders: [
       {
         name: 'Rishabh Kohli',
@@ -2038,7 +2038,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
     pitchLines: [
       'Aspiring Indian musicians, comics, and creators lack structured mentorship from top professionals.',
       'We produce celebrity-led creative skill courses paired with peer feedback communities.',
-      'INR 20,000 Cr non-academic learning market, growing quickly with creator-economy interest.',
+      '$2.5B non-academic learning market, growing quickly with creator-economy interest.',
     ],
     grossExitMultiple: 0,
     yearsToExit: 3,

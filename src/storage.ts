@@ -1,6 +1,7 @@
 import { LeaderboardEntry } from './types';
 
-const LEADERBOARD_KEY = 'pitch_room_leaderboard_v3';
+const LEADERBOARD_KEY = 'pitch_room_leaderboard_usd_v1';
+const LEGACY_LEADERBOARD_KEY = 'pitch_room_leaderboard_v3';
 const FUND_NAME_KEY = 'pitch_room_fund_name_v1';
 const FIRST_RUN_DONE_KEY = 'pitch_room_first_run_done_v1';
 const MAX_ENTRIES = 10;
@@ -45,11 +46,7 @@ export function saveFundName(name: string): string {
   return cleaned;
 }
 
-const DEFAULT_LEADERBOARD: LeaderboardEntry[] = [
-  { name: 'MONSOON CAPITAL', irrPct: 28.4, moic: 3.6, rating: 'Top Quartile Sniper', date: '2026-11' },
-  { name: 'BANYAN VENTURES', irrPct: 19.2, moic: 2.5, rating: 'Top Quartile Price Hawk', date: '2026-10' },
-  { name: 'INDUS SEED', irrPct: 11.4, moic: 1.7, rating: 'Survivor Founder Whisperer', date: '2026-09' },
-];
+const DEFAULT_LEADERBOARD: LeaderboardEntry[] = [];
 
 function sanitizeEntries(raw: unknown): LeaderboardEntry[] {
   if (!Array.isArray(raw)) return [...DEFAULT_LEADERBOARD];
@@ -64,11 +61,12 @@ function sanitizeEntries(raw: unknown): LeaderboardEntry[] {
     )
     .sort((a, b) => b.irrPct - a.irrPct)
     .slice(0, MAX_ENTRIES);
-  return valid.length > 0 ? valid : [...DEFAULT_LEADERBOARD];
+  return valid;
 }
 
 export async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
   try {
+    window.localStorage.removeItem(LEGACY_LEADERBOARD_KEY);
     const stored = window.localStorage.getItem(LEADERBOARD_KEY);
     if (!stored) return [...DEFAULT_LEADERBOARD];
     const parsed: unknown = JSON.parse(stored);

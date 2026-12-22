@@ -1,4 +1,5 @@
 import { PortfolioMetrics } from './types';
+import { formatUsd } from './finance';
 
 /**
  * Renders a crisp 16-bit style Share Card PNG (600x420) containing the
@@ -46,7 +47,7 @@ export async function sharePortfolioCard(
   ctx.fillStyle = '#f6d57a';
   ctx.font = '700 13px "Silkscreen", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(`${cleanFund}  •  INR ${metrics.startingFundCr} Cr FUND`, W / 2, 50);
+  ctx.fillText(`${cleanFund}  •  ${formatUsd(metrics.startingFundM)} FUND`, W / 2, 50);
 
   ctx.fillStyle = '#fff6e0';
   ctx.font = '400 11px "Silkscreen", monospace';
@@ -159,7 +160,7 @@ export async function sharePortfolioCard(
     ? `BEST: ${metrics.bestCall.deal.realName} (${metrics.bestCall.effectiveMultiple}x)`
     : 'NO DEALS BACKED';
   ctx.fillText(
-    `INR ${metrics.startingFundCr} Cr -> INR ${metrics.totalReturnedCr.toFixed(1)} Cr  •  ${bestText}`,
+    `${formatUsd(metrics.startingFundM)} -> ${formatUsd(metrics.totalReturnedM)}  •  ${bestText}`,
     W / 2,
     374,
   );

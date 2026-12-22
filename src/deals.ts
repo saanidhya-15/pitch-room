@@ -41,7 +41,7 @@ function prepareDeal(raw: RawStartupDeal): StartupDeal {
   const marketLine = raw.pitchLines[2];
   return {
     ...rest,
-    preMoneyCr: Math.round(raw.preMoneyCr * VALUATION_MULTIPLIER),
+    preMoneyM: round1(raw.preMoneyM * VALUATION_MULTIPLIER),
     oneLiner,
     businessModel,
     deepDive,
