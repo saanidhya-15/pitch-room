@@ -2,8 +2,27 @@ import { LeaderboardEntry } from './types';
 
 const LEADERBOARD_KEY = 'pitch_room_leaderboard_v3';
 const FUND_NAME_KEY = 'pitch_room_fund_name_v1';
+const FIRST_RUN_DONE_KEY = 'pitch_room_first_run_done_v1';
 const MAX_ENTRIES = 10;
 export const DEFAULT_FUND_NAME = 'Pixel Capital';
+
+export type FirstRunTipId = 'pitch' | 'rival' | 'news';
+
+export function isFirstRunActive(): boolean {
+  try {
+    return window.localStorage.getItem(FIRST_RUN_DONE_KEY) !== '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markFirstRunCompleted(): void {
+  try {
+    window.localStorage.setItem(FIRST_RUN_DONE_KEY, '1');
+  } catch {
+    // Ignore storage restrictions
+  }
+}
 
 export function loadFundName(): string {
   try {

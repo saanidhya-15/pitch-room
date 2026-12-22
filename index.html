@@ -10,13 +10,13 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Pitch Room: Would you have been a good VC?">
   <meta property="og:description" content="Run your own fund, back startups, beat rival term sheets, and see what IRR you deliver.">
-  <meta property="og:image" content="/preview.png">
+  <meta property="og:image" content="https://pitch-room-eight.vercel.app/preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Pitch Room: Would you have been a good VC?">
   <meta name="twitter:description" content="Run your own fund, back startups, beat rival term sheets, and see what IRR you deliver.">
-  <meta name="twitter:image" content="/preview.png">
+  <meta name="twitter:image" content="https://pitch-room-eight.vercel.app/preview.png">
   <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
   <style>
     @font-face {
@@ -69,12 +69,13 @@
       height: 100%;
       overflow: hidden;
       overscroll-behavior: none;
-      background: radial-gradient(circle at center, #251c22 0%, #100c0f 100%);
+      background: #140f12;
       font-family: 'Silkscreen', monospace;
       color: var(--ink-dark);
       touch-action: manipulation;
     }
 
+    /* Wide-screen ambient office scene filling background around centred portrait frame */
     #app-shell {
       position: fixed;
       inset: 0;
@@ -82,17 +83,31 @@
       align-items: center;
       justify-content: center;
       padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      overflow: hidden;
+    }
+
+    #app-shell::before {
+      content: '';
+      position: absolute;
+      inset: -24px;
+      background:
+        radial-gradient(circle at center, rgba(24, 15, 12, 0.35) 0%, rgba(14, 9, 8, 0.78) 100%),
+        url('assets/bg_office.png') center center / cover no-repeat;
+      filter: blur(8px) brightness(0.62) saturate(0.95);
+      z-index: 0;
+      pointer-events: none;
     }
 
     #stage {
       position: relative;
+      z-index: 1;
       height: 100%;
       max-height: 100dvh;
       width: min(100vw, calc(100dvh * 9 / 16));
       aspect-ratio: 9 / 16;
       background: #1a1317;
       overflow: hidden;
-      box-shadow: 0 0 0 3px #3b2a22, 0 20px 60px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 0 0 3px #3b2a22, 0 20px 64px rgba(0, 0, 0, 0.82);
     }
 
     @media (max-aspect-ratio: 9/16) {
@@ -114,8 +129,6 @@
       display: block;
       width: 100% !important;
       height: 100% !important;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
       touch-action: none;
     }
 
@@ -135,6 +148,23 @@
 
     .hidden {
       display: none !important;
+    }
+
+    /* Keyboard shortcut hints: visible ONLY when a keyboard is detected */
+    .kbd-hint {
+      display: none;
+      margin-left: 4px;
+      padding: 1px 4px;
+      font-size: 9px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 2px;
+      vertical-align: middle;
+    }
+
+    body.has-keyboard .kbd-hint {
+      display: inline-block;
     }
 
     /* Pixel Panel Styling */
@@ -213,7 +243,7 @@
       padding: 8px 10px 4px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .hud-top-row {
@@ -231,6 +261,14 @@
       min-width: 0;
     }
 
+    .hud-right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: stretch;
+      flex-shrink: 0;
+    }
+
     .hud-meta-row {
       display: flex;
       align-items: center;
@@ -239,7 +277,7 @@
 
     .hud-pill {
       padding: 4px 7px;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -248,7 +286,7 @@
     }
 
     .hud-fund-big {
-      padding: 6px 10px;
+      padding: 4px 8px;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -258,42 +296,134 @@
     }
 
     .hud-fund-kicker {
-      font-size: 9px;
+      font-size: 8px;
       color: #d6c3a5;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
     }
 
     .hud-fund-amount {
       font-family: 'PressStart2P', 'Silkscreen', monospace;
-      font-size: 15px;
+      font-size: 13px;
       color: #ffe08a;
       margin-top: 2px;
       white-space: nowrap;
     }
 
+    .hud-value-meter {
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      border-color: #4db6ac;
+      background: rgba(20, 26, 26, 0.96);
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .hud-value-meter.val-up {
+      border-color: #48bb78;
+      background: rgba(20, 44, 28, 0.96);
+    }
+
+    .hud-value-meter.val-down {
+      border-color: #e53e3e;
+      background: rgba(54, 18, 18, 0.96);
+    }
+
+    .hud-value-amount {
+      font-family: 'Silkscreen', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #b2fef7;
+      white-space: nowrap;
+    }
+
+    .hud-value-meter.val-up .hud-value-amount {
+      color: #7bed9f;
+    }
+
+    .hud-value-meter.val-down .hud-value-amount {
+      color: #ff8787;
+    }
+
     .hud-action-btn {
-      min-height: 32px;
+      min-height: 30px;
       padding: 3px 7px;
       font-size: 10px;
     }
 
+    /* FIRST-RUN & TOP INSTRUCTION BANNERS (>=16px, ~88% dark opacity, >=4.5:1 contrast, dark text outline) */
+    #first-run-tip {
+      align-self: center;
+      width: 100%;
+      background: rgba(16, 11, 14, 0.88);
+      color: #fff9eb;
+      border: 2px solid var(--accent-gold);
+      padding: 8px 12px;
+      font-size: 16px;
+      line-height: 1.35;
+      font-weight: 700;
+      text-align: center;
+      text-shadow:
+        -1px -1px 0 #0b0709,
+        1px -1px 0 #0b0709,
+        -1px 1px 0 #0b0709,
+        1px 1px 0 #0b0709,
+        0 2px 3px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+    }
+
     /* DESK EVENT BANNER */
     #desk-event-banner {
-      padding: 6px 8px;
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: #3d1d1a;
-      color: #ffe8c2;
+      background: rgba(28, 13, 13, 0.90);
+      color: #fff8e7;
       border: 3px solid #e5a93c;
-      font-size: 11px;
+      font-size: 16px;
+      line-height: 1.3;
+      font-weight: 700;
+      text-shadow:
+        -1px -1px 0 #0b0709,
+        1px -1px 0 #0b0709,
+        -1px 1px 0 #0b0709,
+        1px 1px 0 #0b0709,
+        0 2px 3px rgba(0, 0, 0, 0.9);
       animation: pulseBorder 0.9s infinite alternate;
     }
 
     @keyframes pulseBorder {
       from { border-color: #e5a93c; }
       to { border-color: #fff1b8; }
+    }
+
+    /* SWIPE INDICATOR OVER FOUNDERS */
+    #swipe-indicator {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      padding: 8px 16px;
+      font-family: 'PressStart2P', 'Silkscreen', monospace;
+      font-size: 13px;
+      border: 3px solid #fff6e0;
+      pointer-events: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    }
+
+    #swipe-indicator.swipe-pass {
+      background: rgba(190, 46, 44, 0.94);
+      color: #fff6f5;
+    }
+
+    #swipe-indicator.swipe-invest {
+      background: rgba(40, 148, 88, 0.94);
+      color: #f4fff7;
     }
 
     /* TITLE OVERLAY */
@@ -305,26 +435,20 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 36px 16px 24px 16px;
-      background: linear-gradient(180deg, rgba(20, 14, 18, 0.76) 0%, rgba(20, 14, 18, 0.32) 50%, rgba(20, 14, 18, 0.88) 100%);
+      padding: 32px 16px 20px 16px;
+      background: linear-gradient(180deg, rgba(20, 14, 18, 0.78) 0%, rgba(20, 14, 18, 0.34) 48%, rgba(20, 14, 18, 0.9) 100%);
     }
 
     .title-banner {
       text-align: center;
       padding: 14px 12px;
       width: 100%;
-    }
-
-    .title-kicker {
-      font-size: 10px;
-      color: #f3c464;
-      letter-spacing: 1px;
-      margin-bottom: 8px;
+      background: rgba(16, 11, 14, 0.88);
     }
 
     .title-main {
       font-family: 'PressStart2P', monospace;
-      font-size: 26px;
+      font-size: 25px;
       line-height: 1.3;
       color: #fff6e0;
       text-shadow: 0 4px 0 #3a2018;
@@ -332,9 +456,16 @@
     }
 
     .title-sub {
-      font-size: 12px;
-      color: #e6d6bd;
+      font-size: 16px;
+      color: #fff8e7;
       margin-top: 8px;
+      line-height: 1.38;
+      text-shadow:
+        -1px -1px 0 #0b0709,
+        1px -1px 0 #0b0709,
+        -1px 1px 0 #0b0709,
+        1px 1px 0 #0b0709,
+        0 2px 3px rgba(0, 0, 0, 0.9);
     }
 
     .title-card {
@@ -342,23 +473,58 @@
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
-    .title-chip-grid {
+    .mode-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
     }
 
-    .title-stat-chip {
+    .mode-btn {
+      font-family: 'Silkscreen', monospace;
+      cursor: pointer;
+      border: 3px solid #8a7558;
       background: var(--panel-paper);
-      border: 2px solid #8a7558;
-      padding: 6px 8px;
+      color: var(--ink-dark);
+      padding: 8px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-height: 54px;
+    }
+
+    .mode-btn.active {
+      border-color: var(--border-px);
+      background: #231917;
+      color: #ffe08a;
+      box-shadow: inset 0 0 0 2px var(--accent-gold);
+    }
+
+    .mode-btn-title {
       font-size: 11px;
       font-weight: 700;
-      text-align: center;
+    }
+
+    .mode-btn-sub {
+      font-size: 9px;
+      opacity: 0.88;
+    }
+
+    .title-fund-input {
+      width: 100%;
+      min-height: 40px;
+      padding: 6px 8px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      border: 3px solid var(--border-px);
+      background: #fffdf6;
       color: var(--ink-dark);
+      user-select: text;
     }
 
     .start-cta {
@@ -370,72 +536,48 @@
 
     /* BOTTOM GAMEPLAY DECK */
     #bottom-deck {
-      padding: 4px 10px 8px 10px;
+      padding: 4px 10px 10px 10px;
       display: flex;
       flex-direction: column;
       gap: 6px;
       margin-top: auto;
     }
 
-    /* PIXEL FACT CHIPS */
-    #deal-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      padding: 6px;
-    }
-
-    .fact-chip {
-      background: #2c2026;
-      border: 2px solid #6b4f44;
-      color: #fff4de;
-      padding: 3px 6px;
-      font-size: 10px;
-      font-weight: 700;
-      line-height: 1.2;
-      white-space: nowrap;
-    }
-
-    .fact-chip-gold {
-      border-color: var(--accent-gold);
-      color: #ffe08a;
-    }
-
-    .fact-chip-teal {
-      border-color: #4db6ac;
-      color: #b2fef7;
-    }
-
-    /* SPEECH BUBBLE */
+    /* SPEECH CARD */
     #speech-bubble {
       position: relative;
       padding: 8px 10px;
-      min-height: 70px;
-      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
     #speech-bubble::before {
       content: '';
       position: absolute;
       top: -10px;
-      left: 34px;
+      left: var(--caret-x, 50%);
+      transform: translateX(-50%);
       width: 0;
       height: 0;
       border-left: 8px solid transparent;
       border-right: 8px solid transparent;
       border-bottom: 10px solid var(--border-px);
+      transition: left 0.16s ease;
     }
 
     #speech-bubble::after {
       content: '';
       position: absolute;
       top: -6px;
-      left: 36px;
+      left: var(--caret-x, 50%);
+      transform: translateX(-50%);
       width: 0;
       height: 0;
       border-left: 6px solid transparent;
       border-right: 6px solid transparent;
       border-bottom: 8px solid var(--panel-cream);
+      transition: left 0.16s ease;
     }
 
     .speaker-header {
@@ -443,10 +585,16 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-bottom: 4px;
       font-size: 11px;
       font-weight: 700;
       color: var(--accent-teal);
+    }
+
+    .speaker-tags {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
     .deal-tag {
@@ -456,63 +604,236 @@
       font-size: 10px;
     }
 
+    .dejavu-tag {
+      background: #6c3483;
+      color: #fff6e0;
+      border: 2px solid #d7bde2;
+      padding: 1px 5px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .deep-dive-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      align-self: flex-start;
+      background: #1f4d52;
+      color: #fff9eb;
+      border: 2px solid #4db6ac;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
     .speech-text {
       font-size: 13px;
       line-height: 1.35;
       color: var(--ink-dark);
-      min-height: 34px;
-      white-space: normal;
-      overflow-wrap: break-word;
-    }
-
-    .speech-hint {
-      text-align: right;
-      font-size: 10px;
-      color: var(--ink-muted);
-      margin-top: 2px;
-    }
-
-    .pitch-steps {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      margin-bottom: 5px;
-    }
-
-    .pitch-step-btn {
-      font-family: 'Silkscreen', monospace;
-      font-size: 9px;
       font-weight: 700;
-      padding: 3px 4px;
-      border: 2px solid #9d8b70;
+      overflow-wrap: break-word;
+      min-height: 36px;
+    }
+
+    .deep-dive-next-btn {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+
+    .deep-dive-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
       background: var(--panel-paper);
-      color: var(--ink-muted);
-      text-align: center;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      border: 2px solid #4db6ac;
+      padding: 6px 7px;
+      max-height: 158px;
+      overflow-y: auto;
     }
 
-    .pitch-step-btn.active {
-      background: var(--accent-teal);
-      border-color: var(--border-px);
-      color: #ffffff;
+    .deep-dive-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: #1f4d52;
+      border-bottom: 1px dashed #a69274;
+      padding-bottom: 3px;
     }
 
-    .pitch-step-btn.seen:not(.active) {
-      background: #e5d4b1;
-      border-color: #6b5642;
+    .deep-dive-item {
+      font-size: 10px;
+      line-height: 1.3;
       color: var(--ink-dark);
     }
 
-    .pitch-step-btn:disabled {
-      opacity: 0.45;
-      cursor: default;
+    .deep-dive-item b {
+      color: #1f4d52;
     }
 
-    /* CUSTOM CHEQUE DECISION PANEL */
-    #decision-panel {
+    .pitch-extra-bubbles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      border-top: 2px dashed #c4b293;
+      padding-top: 5px;
+    }
+
+    .extra-bubble {
+      background: var(--panel-paper);
+      border: 2px solid #a69274;
+      padding: 4px 6px;
+      font-size: 9.5px;
+      line-height: 1.25;
+      color: var(--ink-dark);
+    }
+
+    .extra-bubble-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--accent-teal);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .pitch-tools-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .pitch-tool-btn {
+      flex: 1 1 0;
+      min-width: 96px;
+      min-height: 38px;
+      padding: 5px 6px;
+      font-size: 10px;
+    }
+
+    .px-btn-indigo {
+      background: #3d4f8a;
+      color: #f8f6f0;
+    }
+
+    .deep-dive-model {
+      font-size: 11px;
+      line-height: 1.3;
+      font-weight: 700;
+      color: #1f4d52;
+      background: #e7dcc2;
+      border-left: 3px solid #2d8a8a;
+      padding: 3px 6px;
+    }
+
+    .deep-dive-model-inline {
+      margin: 2px 0 2px 0;
+      color: #1f4d52;
+      font-weight: 700;
+    }
+
+    /* SINGLE-LINE FACT STRIP (dark background, light text, never wraps) */
+    #deal-chips {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 8px;
+      background: rgba(16, 11, 14, 0.90);
+      color: #fff9eb;
+      border: 2px solid #6b4f44;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 3px 0 rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      text-shadow:
+        -1px -1px 0 #0b0709,
+        1px -1px 0 #0b0709,
+        -1px 1px 0 #0b0709,
+        1px 1px 0 #0b0709,
+        0 2px 3px rgba(0, 0, 0, 0.9);
+    }
+
+    .deal-strip-inner {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .deal-strip-inner.measuring {
+      max-width: none;
+    }
+
+    .deal-strip-part {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .deal-strip-traction {
+      color: #b2fef7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex-shrink: 1;
+    }
+
+    .deal-strip-inner.measuring .deal-strip-traction {
+      overflow: visible;
+      flex-shrink: 0;
+    }
+
+    .deal-strip-pre {
+      color: #ffe08a;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .deal-strip-sep {
+      color: #d6c3a5;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+
+    #deal-chips.strip-tight {
+      padding: 6px 5px;
+    }
+
+    #deal-chips.strip-tight .deal-strip-sep {
+      padding: 0 2px;
+    }
+
+    /* ALWAYS-VISIBLE PASS / INVEST ACTION BAR */
+    #primary-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .pass-invest-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .big-decision-btn {
+      min-height: 52px;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+    }
+
+    /* CHEQUE SLIDER DRAWER (opens on Invest) */
+    #cheque-drawer {
       padding: 8px;
       display: flex;
       flex-direction: column;
@@ -563,7 +884,7 @@
     }
 
     .cheque-num-input {
-      width: 54px;
+      width: 56px;
       border: none;
       outline: none;
       background: transparent;
@@ -575,13 +896,13 @@
       user-select: text;
     }
 
-    .decision-btn-row {
+    .cheque-btn-row {
       display: grid;
-      grid-template-columns: 1fr 1fr 1.4fr;
+      grid-template-columns: 0.7fr 1.6fr;
       gap: 6px;
     }
 
-    /* MODALS (Founder File Folder, Desk Intel, Rival Offer, Close Fund) */
+    /* MODALS */
     .modal-backdrop {
       position: absolute;
       inset: 0;
@@ -602,6 +923,106 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+
+    /* NEWSPAPER FLASH MODAL */
+    .news-headline-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-paper);
+      border: 2px solid #8a7558;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .news-good {
+      border-left: 5px solid #2f855a;
+      color: #1c5c38;
+    }
+
+    .news-recovery {
+      border-left: 5px solid #d69e2e;
+      color: #7a4f06;
+    }
+
+    .news-bad {
+      border-left: 5px solid #c53030;
+      color: #9b2220;
+    }
+
+    .news-missed {
+      border-left: 5px solid #9b2c2c;
+      background: #f5e6d8;
+      color: #2b1d17;
+    }
+
+    .news-passed-stamp {
+      display: inline-block;
+      padding: 2px 6px;
+      border: 2px solid #c53030;
+      background: #fff5f5;
+      color: #b52c2a;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      transform: rotate(-2deg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .lp-warning-body {
+      background: var(--panel-paper);
+      border: 2px solid #c53030;
+      border-left: 5px solid #c53030;
+      padding: 10px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    .lp-warning-forced-note {
+      font-size: 10px;
+      font-weight: 700;
+      color: #9b2220;
+      text-align: center;
+    }
+
+    .lp-warning-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .news-delta {
+      font-size: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .news-quiet {
+      text-align: center;
+      padding: 14px 8px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      background: var(--panel-paper);
+      border: 2px dashed #9d8b70;
+    }
+
+    .news-value-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #231917;
+      color: #fff6e0;
+      border: 2px solid var(--accent-gold);
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 700;
     }
 
     /* PIXEL FOLDER STYLING */
@@ -629,6 +1050,7 @@
       background: #c8a86a;
       color: #3a2a24;
       cursor: pointer;
+      min-height: 38px;
     }
 
     .folder-tab-btn.active {
@@ -696,16 +1118,6 @@
       font-weight: 700;
     }
 
-    .tag-good {
-      color: #1e6b3f;
-      font-weight: 700;
-    }
-
-    .tag-flag {
-      color: #a12b29;
-      font-weight: 700;
-    }
-
     /* RIVAL TERM SHEET MODAL */
     .rival-stats-grid {
       display: grid;
@@ -732,6 +1144,16 @@
       font-size: 10px;
       opacity: 0.92;
       font-weight: 400;
+    }
+
+    .modal-tip-line {
+      background: #231917;
+      color: #ffe89e;
+      border: 2px solid var(--accent-gold);
+      padding: 5px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
     }
 
     /* END SCREEN NEWSPAPER & PORTFOLIO */
@@ -796,6 +1218,25 @@
     .stamp-win { color: #246f75; }
     .stamp-fail { color: #b52c2a; }
     .stamp-pass { color: #5c4b44; }
+    .stamp-comeback { color: #c05621; border-color: #c05621; }
+    .stamp-spotted { color: #6b46c1; border-color: #6b46c1; }
+
+    .bonus-stamps-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .bonus-stamp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border: 2px solid currentColor;
+      font-size: 10px;
+      font-weight: 700;
+      background: #fffaf0;
+    }
 
     .reveal-headline {
       font-size: 13px;
@@ -934,37 +1375,11 @@
       gap: 6px;
     }
 
-    .lb-input-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .lb-input {
-      flex: 1;
-      min-height: 44px;
-      padding: 6px 8px;
-      font-family: 'Silkscreen', monospace;
-      font-size: 16px;
-      border: 3px solid var(--border-px);
-      background: #fffdf6;
-      color: var(--ink-dark);
-      user-select: text;
-    }
-
     .modal-card,
     .folder-body-box,
     #end-overlay {
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
-    }
-
-    .folder-tab-btn {
-      min-height: 38px;
-    }
-
-    .pitch-step-btn {
-      min-height: 32px;
     }
 
     .hud-fund-name-pill {
@@ -980,33 +1395,20 @@
     }
 
     .forced-deploy-banner {
-      background: #4a1c1a;
+      background: rgba(54, 16, 15, 0.90);
       border: 2px solid #f6d57a;
-      color: #fff3c4;
-      padding: 6px 8px;
-      font-size: 10px;
+      color: #fff9eb;
+      padding: 8px 10px;
+      font-size: 16px;
       font-weight: 700;
       line-height: 1.35;
       text-align: center;
-    }
-
-    .profiles-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      padding: 4px 6px;
-      font-size: 9px;
-      line-height: 1.1;
-    }
-
-    .profiles-btn svg {
-      width: 24px;
-      height: 16px;
-      image-rendering: pixelated;
-      shape-rendering: crispEdges;
-      flex-shrink: 0;
+      text-shadow:
+        -1px -1px 0 #0b0709,
+        1px -1px 0 #0b0709,
+        -1px 1px 0 #0b0709,
+        1px 1px 0 #0b0709,
+        0 2px 3px rgba(0, 0, 0, 0.9);
     }
 
     .founder-card-head {
@@ -1019,10 +1421,10 @@
     }
 
     .founder-portrait-frame {
-      width: 66px;
-      height: 84px;
+      width: 102px;
+      height: 150px;
       flex-shrink: 0;
-      background: #2b2024;
+      background: #2b1d17;
       border: 3px solid var(--border-px);
       display: flex;
       align-items: flex-end;
@@ -1031,11 +1433,12 @@
     }
 
     .founder-portrait-img {
-      width: 60px;
-      height: 80px;
+      width: 96px;
+      height: 144px;
+      object-fit: contain;
+      display: block;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
-      display: block;
     }
 
     .founder-head-meta {
@@ -1057,57 +1460,13 @@
       line-height: 1.3;
     }
 
-    #fund-name-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 32;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px 16px;
-      background: rgba(16, 11, 14, 0.84);
-    }
-
-    .fund-name-card {
-      width: 100%;
-      padding: 16px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .fund-name-title {
-      font-family: 'PressStart2P', 'Silkscreen', monospace;
-      font-size: 15px;
-      color: var(--ink-dark);
-      text-align: center;
-      margin: 0;
-    }
-
-    .fund-name-input {
-      width: 100%;
-      min-height: 48px;
-      padding: 8px 10px;
-      font-family: 'Silkscreen', monospace;
-      font-size: 16px;
-      font-weight: 700;
-      border: 3px solid var(--border-px);
-      background: #fffdf6;
-      color: var(--ink-dark);
-      user-select: text;
-    }
-
     @media (pointer: coarse) {
       .hud-action-btn {
-        min-height: 44px;
-        padding: 6px 10px;
-      }
-      .pitch-step-btn {
-        min-height: 44px;
+        min-height: 40px;
+        padding: 5px 9px;
       }
       .cheque-num-input,
-      .fund-name-input {
+      .title-fund-input {
         font-size: 16px;
       }
     }
@@ -1117,6 +1476,8 @@
   <div id="app-shell">
     <div id="stage">
       <div id="game-canvas-host"></div>
+
+      <div id="swipe-indicator" class="hidden"></div>
 
       <div id="ui-layer">
         <!-- TOP HUD -->
@@ -1140,94 +1501,141 @@
               </div>
             </div>
 
-            <div class="px-box-dark hud-fund-big">
-              <span class="hud-fund-kicker">FUND LEFT</span>
-              <span id="hud-fund-label" class="hud-fund-amount">₹500 Cr</span>
+            <div class="hud-right-col">
+              <div class="px-box-dark hud-fund-big">
+                <span class="hud-fund-kicker">CASH LEFT</span>
+                <span id="hud-fund-label" class="hud-fund-amount">₹300 Cr</span>
+              </div>
+              <div id="hud-value-meter" class="px-box-dark hud-value-meter">
+                <span class="hud-fund-kicker">FUND VALUE</span>
+                <span id="hud-value-label" class="hud-value-amount">₹300 Cr</span>
+              </div>
             </div>
           </div>
 
+          <div id="first-run-tip" class="hidden interactive" role="status"></div>
+
           <div id="desk-event-banner" class="hidden interactive">
             <span id="desk-event-text">Desk phone ringing...</span>
-            <button id="btn-desk-event" class="px-btn px-btn-gold" style="min-height:34px;padding:4px 8px;font-size:10px;" type="button">Answer</button>
+            <button id="btn-desk-event" class="px-btn px-btn-gold" style="min-height:38px;padding:4px 10px;font-size:12px;flex-shrink:0;" type="button">Answer</button>
           </div>
         </div>
 
         <!-- BOTTOM GAMEPLAY DECK -->
         <div id="bottom-deck" class="hidden">
-          <!-- SPEECH BUBBLE -->
-          <div id="speech-bubble" class="px-box interactive" role="button" tabindex="0">
+          <!-- SPEECH CARD (typewriter + lip-sync + Deep Dive + Hear the pitch) -->
+          <div id="speech-bubble" class="px-box interactive">
             <div class="speaker-header">
               <span id="speaker-name">Founders</span>
-              <span id="deal-codename" class="deal-tag">Project Bazaar</span>
+              <div class="speaker-tags">
+                <span id="dejavu-tag" class="dejavu-tag hidden">Déjà vu?</span>
+                <span id="deal-codename" class="deal-tag">Project Bazaar</span>
+              </div>
             </div>
-            <div id="pitch-steps" class="pitch-steps hidden">
-              <button type="button" class="pitch-step-btn" data-step="0">1 PROBLEM</button>
-              <button type="button" class="pitch-step-btn" data-step="1">2 SOLUTION</button>
-              <button type="button" class="pitch-step-btn" data-step="2">3 MARKET</button>
-            </div>
+            <div id="deep-dive-kicker" class="deep-dive-kicker hidden"></div>
+            <div id="deep-dive-model" class="deep-dive-model hidden"></div>
             <div id="speech-text" class="speech-text"></div>
-            <div id="speech-hint" class="speech-hint">Tap to continue ▼</div>
+            <button id="btn-deep-dive-next" class="px-btn px-btn-gold deep-dive-next-btn hidden" type="button">
+              Next →
+            </button>
+            <div id="deep-dive-card" class="deep-dive-card hidden">
+              <div class="deep-dive-card-head">
+                <span>🔍 DEEP DIVE SUMMARY</span>
+              </div>
+              <div class="deep-dive-item">
+                <b>Solution:</b>
+                <div class="deep-dive-model-inline">Model: <span id="dd-summary-model"></span></div>
+                <span id="dd-summary-solution"></span>
+              </div>
+              <div class="deep-dive-item"><b>Moat:</b> <span id="dd-summary-moat"></span></div>
+              <div class="deep-dive-item"><b>Insight:</b> <span id="dd-summary-insight"></span></div>
+            </div>
+            <div id="pitch-extra-bubbles" class="pitch-extra-bubbles hidden">
+              <div class="extra-bubble">
+                <div class="extra-bubble-label">Problem</div>
+                <div id="pitch-problem-text"></div>
+              </div>
+              <div class="extra-bubble">
+                <div class="extra-bubble-label">Market</div>
+                <div id="pitch-market-text"></div>
+              </div>
+            </div>
+            <div id="pitch-tools-row" class="pitch-tools-row">
+              <button id="btn-hear-pitch" class="px-btn px-btn-gold pitch-tool-btn" type="button">
+                Hear the pitch <span class="kbd-hint">Space</span>
+              </button>
+              <button id="btn-open-folder" class="px-btn px-btn-teal pitch-tool-btn" type="button">
+                Founder Profiles
+              </button>
+              <button id="btn-deep-dive" class="px-btn px-btn-indigo pitch-tool-btn" type="button">
+                🔍 Deep Dive
+              </button>
+            </div>
           </div>
 
-          <!-- PIXEL FACT CHIPS (under speech bubbles) -->
+          <!-- FACT CHIPS -->
           <div id="deal-chips" class="px-box-dark hidden"></div>
 
-          <!-- CUSTOM CHEQUE DECISION BAR -->
-          <div id="decision-panel" class="px-box-dark hidden interactive">
-            <div id="forced-deploy-banner" class="forced-deploy-banner hidden">
-              Your LPs want capital deployed. You must invest in this one.
-            </div>
+          <!-- CHEQUE SLIDER DRAWER (opens on Invest) -->
+          <div id="cheque-drawer" class="px-box-dark hidden interactive">
             <div class="cheque-top-row">
-              <span id="cheque-range-label">Cheque: ₹2–500 Cr</span>
+              <span id="cheque-range-label">Min ₹2 Cr • Max ₹300 Cr</span>
               <span id="live-stake-label" class="stake-badge">Stake: 0.0%</span>
             </div>
             <div class="cheque-controls-row">
-              <input id="cheque-slider" class="cheque-slider" type="range" min="2" max="500" step="1" value="10" aria-label="Cheque amount slider">
+              <input id="cheque-slider" class="cheque-slider" type="range" min="2" max="300" step="1" value="2" aria-label="Cheque amount slider">
               <label class="cheque-num-wrap">
                 <span>₹</span>
-                <input id="cheque-number" class="cheque-num-input" type="number" min="2" max="500" step="0.5" value="10" aria-label="Cheque amount in INR Cr">
+                <input id="cheque-number" class="cheque-num-input" type="number" min="2" max="300" step="0.5" value="2" aria-label="Cheque amount in INR Cr">
                 <span>Cr</span>
               </label>
             </div>
-            <div class="decision-btn-row">
-              <button id="btn-open-folder" class="px-btn px-btn-teal profiles-btn" type="button" aria-label="Founder Profiles">
-                <svg viewBox="0 0 18 12" aria-hidden="true">
-                  <!-- Left pixel person -->
-                  <rect x="3" y="1" width="4" height="4" fill="#fff6e0" />
-                  <rect x="1" y="6" width="8" height="5" fill="#fff6e0" />
-                  <!-- Right pixel person -->
-                  <rect x="11" y="1" width="4" height="4" fill="#ffe08a" />
-                  <rect x="9" y="6" width="8" height="5" fill="#ffe08a" />
-                </svg>
-                <span>Founder Profiles</span>
+            <div class="cheque-btn-row">
+              <button id="btn-cheque-back" class="px-btn" type="button">BACK</button>
+              <button id="btn-confirm-cheque" class="px-btn px-btn-green" type="button">
+                CONFIRM ₹2 Cr <span class="kbd-hint">↵</span>
               </button>
-              <button id="btn-pass" class="px-btn px-btn-red" type="button">PASS</button>
-              <button id="btn-send-offer" class="px-btn px-btn-gold" type="button">SEND OFFER</button>
+            </div>
+          </div>
+
+          <!-- ALWAYS-VISIBLE PASS / INVEST BUTTONS -->
+          <div id="primary-actions" class="interactive">
+            <div id="forced-deploy-banner" class="forced-deploy-banner hidden">
+              Your LPs want capital deployed. You must invest in this one.
+            </div>
+            <div class="pass-invest-row">
+              <button id="btn-pass-main" class="px-btn px-btn-red big-decision-btn" type="button">
+                Pass <span class="kbd-hint">←</span>
+              </button>
+              <button id="btn-invest-main" class="px-btn px-btn-green big-decision-btn" type="button">
+                Invest <span class="kbd-hint">→</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- TITLE OVERLAY -->
+      <!-- TITLE OVERLAY (with Mode selector & instant Start) -->
       <div id="title-overlay" class="interactive">
         <div class="px-box-dark title-banner">
           <h1 class="title-main">PITCH ROOM</h1>
-          <div class="title-sub">Be the partner of your own fund and see what IRR you can deliver.</div>
+          <div class="title-sub">Back real startups, beat rival term sheets, and see what IRR you deliver.</div>
         </div>
 
         <div class="px-box title-card">
+          <div class="mode-grid" role="radiogroup" aria-label="Fund mode">
+            <button id="btn-mode-quick" class="mode-btn active" type="button" data-mode="quick">
+              <span class="mode-btn-title">Quick Fund</span>
+              <span class="mode-btn-sub">INR 300 Cr</span>
+            </button>
+            <button id="btn-mode-full" class="mode-btn" type="button" data-mode="full">
+              <span class="mode-btn-title">Full Fund</span>
+              <span class="mode-btn-sub">INR 500 Cr</span>
+            </button>
+          </div>
+          <input id="title-fund-name-input" class="title-fund-input" type="text" maxlength="24" placeholder="Fund Name (e.g. Pixel Capital)" aria-label="Fund name" autocomplete="off">
           <button id="btn-start-game" class="px-btn px-btn-gold start-cta" type="button" disabled>LOADING...</button>
           <button id="btn-home-leaderboard" class="px-btn px-btn-teal" style="width:100%;" type="button">LEADERBOARD</button>
-        </div>
-      </div>
-
-      <!-- FUND NAME OVERLAY -->
-      <div id="fund-name-overlay" class="hidden interactive">
-        <div class="px-box fund-name-card">
-          <h2 class="fund-name-title">Name your fund</h2>
-          <input id="fund-name-input" class="fund-name-input" type="text" maxlength="24" placeholder="Pixel Capital" aria-label="Name your fund" autocomplete="off">
-          <button id="btn-confirm-fund-name" class="px-btn px-btn-gold start-cta" type="button">START FUND</button>
-          <button id="btn-back-to-title" class="px-btn" type="button">BACK</button>
         </div>
       </div>
 
@@ -1273,7 +1681,44 @@
           <div class="dossier-title">
             <span id="rival-heading">📱 RIVAL TERM SHEET!</span>
           </div>
+          <div id="rival-first-tip" class="modal-tip-line hidden"></div>
           <div id="rival-body" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+
+      <!-- LP SECTOR WARNING MODAL -->
+      <div id="lp-warning-modal" class="modal-backdrop hidden interactive">
+        <div class="px-box modal-card">
+          <div class="dossier-title">
+            <span id="lp-warning-heading">📱 LP MESSAGE</span>
+          </div>
+          <div id="lp-warning-body" class="lp-warning-body"></div>
+          <div id="lp-warning-forced-note" class="lp-warning-forced-note hidden">
+            Forced deployment active — you must invest in this pitch.
+          </div>
+          <div class="lp-warning-actions">
+            <button id="btn-lp-pass" class="px-btn px-btn-red" style="flex:1;" type="button">Pass instead</button>
+            <button id="btn-lp-invest" class="px-btn px-btn-green" style="flex:1;" type="button">Yes, invest</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1 YEAR LATER NEWSPAPER FLASH MODAL -->
+      <div id="news-flash-modal" class="modal-backdrop hidden interactive">
+        <div class="px-box modal-card">
+          <div class="newspaper-masthead">
+            <div class="newspaper-title">1 YEAR LATER</div>
+            <div id="news-flash-sub" class="newspaper-sub">THE VENTURE CHRONICLE • YEAR 1</div>
+          </div>
+          <div id="news-first-tip" class="modal-tip-line hidden"></div>
+          <div id="news-flash-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+          <div id="news-value-summary" class="news-value-summary">
+            <span>FUND VALUE</span>
+            <span id="news-value-delta">₹300 Cr</span>
+          </div>
+          <button id="btn-close-news-flash" class="px-btn px-btn-gold" style="width:100%;" type="button">
+            CONTINUE <span class="kbd-hint">↵</span>
+          </button>
         </div>
       </div>
 

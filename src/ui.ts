@@ -1,5 +1,8 @@
 import {
+  FundMode,
   LeaderboardEntry,
+  LpSectorWarning,
+  NewsFlashPayload,
   PitchDecision,
   PitchPhase,
   PortfolioMetrics,
@@ -7,79 +10,121 @@ import {
   StartupDeal,
 } from './types';
 import { gameAudio } from './audio';
-import { calculateStakePct, round1, STARTING_FUND_CR } from './finance';
+import { calculateStakePct, QUICK_FUND_CR, round1 } from './finance';
 import { sharePortfolioCard } from './share';
-import { getFounderPortraitDataUrl } from './founderSprites';
+import { getFounderPortraitDataUrl, MouthFrame } from './founderSprites';
 import { DEFAULT_FUND_NAME } from './storage';
 
+const COUNTRY_NAMES: Record<string, string> = {
+  IN: 'India',
+  US: 'United States',
+  AU: 'Australia',
+  CA: 'Canada',
+  SE: 'Sweden',
+  UK: 'United Kingdom',
+  SG: 'Singapore',
+  ID: 'Indonesia',
+  BR: 'Brazil',
+  AR: 'Argentina',
+  CN: 'China',
+  NG: 'Nigeria',
+  DE: 'Germany',
+};
+
 export interface UIHandlers {
-  onClickStartFromTitle: () => void;
-  onConfirmFundName: (fundName: string) => void;
-  onBackToTitle: () => void;
+  onStartFromTitle: (fundName: string, mode: FundMode) => void;
   onOpenHomeLeaderboard: () => void;
-  onAdvanceSpeech: () => void;
-  onSelectPitchBubble: (index: number) => void;
+  onHearPitch: () => void;
   onOpenFolder: () => void;
   onPassDeal: () => void;
-  onSendOffer: (amountCr: number) => void;
+  onOpenChequeDrawer: () => void;
+  onCloseChequeDrawer: () => void;
+  onConfirmCheque: (amountCr: number) => void;
+  onLpWarningInvest: () => void;
+  onLpWarningPass: () => void;
   onRivalChoice: (choice: 'match' | 'topup' | 'walk' | 'founder_picked') => void;
+  onCloseNewsFlash: () => void;
   onRequestCloseFund: () => void;
   onConfirmCloseFund: () => void;
   onSaveScore: (name: string) => Promise<LeaderboardEntry[]>;
   onPlayAgain: () => void;
   onRevealNextCard: () => void;
   onRevealAllCards: () => void;
+  onLipSync: (speakerIdx: number, mouth: MouthFrame, speaking: boolean) => void;
 }
 
 export class PitchRoomUI {
   private handlers: UIHandlers;
 
-  // DOM elements
+  // Title & mode elements
+  private stageEl = document.getElementById('stage')!;
   private titleOverlay = document.getElementById('title-overlay')!;
+  private btnModeQuick = document.getElementById('btn-mode-quick') as HTMLButtonElement;
+  private btnModeFull = document.getElementById('btn-mode-full') as HTMLButtonElement;
+  private titleFundNameInput = document.getElementById('title-fund-name-input') as HTMLInputElement;
   private btnStart = document.getElementById('btn-start-game') as HTMLButtonElement;
   private btnHomeLeaderboard = document.getElementById('btn-home-leaderboard') as HTMLButtonElement;
-
-  private fundNameOverlay = document.getElementById('fund-name-overlay')!;
-  private fundNameInput = document.getElementById('fund-name-input') as HTMLInputElement;
-  private btnConfirmFundName = document.getElementById('btn-confirm-fund-name') as HTMLButtonElement;
-  private btnBackToTitle = document.getElementById('btn-back-to-title') as HTMLButtonElement;
 
   private leaderboardModal = document.getElementById('leaderboard-modal')!;
   private homeLbList = document.getElementById('home-lb-list')!;
   private btnCloseLeaderboard = document.getElementById('btn-close-leaderboard') as HTMLButtonElement;
 
+  // Top HUD
   private topHud = document.getElementById('top-hud')!;
   private hudFundName = document.getElementById('hud-fund-name')!;
   private hudPitchLabel = document.getElementById('hud-pitch-label')!;
   private hudDealsLabel = document.getElementById('hud-deals-label')!;
   private hudFundLabel = document.getElementById('hud-fund-label')!;
+  private hudValueMeter = document.getElementById('hud-value-meter')!;
+  private hudValueLabel = document.getElementById('hud-value-label')!;
   private btnCloseFund = document.getElementById('btn-close-fund') as HTMLButtonElement;
   private btnMute = document.getElementById('btn-mute') as HTMLButtonElement;
 
+  private firstRunTip = document.getElementById('first-run-tip')!;
   private deskEventBanner = document.getElementById('desk-event-banner')!;
   private deskEventText = document.getElementById('desk-event-text')!;
   private btnDeskEvent = document.getElementById('btn-desk-event') as HTMLButtonElement;
+  private swipeIndicator = document.getElementById('swipe-indicator')!;
 
+  // Bottom gameplay deck
   private bottomDeck = document.getElementById('bottom-deck')!;
-  private dealChips = document.getElementById('deal-chips')!;
   private speechBubble = document.getElementById('speech-bubble')!;
-  private pitchSteps = document.getElementById('pitch-steps')!;
-  private pitchStepBtns: HTMLButtonElement[] = [];
+  private dealChips = document.getElementById('deal-chips')!;
   private speakerName = document.getElementById('speaker-name')!;
+  private dejavuTag = document.getElementById('dejavu-tag')!;
   private dealCodename = document.getElementById('deal-codename')!;
+  private deepDiveKicker = document.getElementById('deep-dive-kicker')!;
+  private deepDiveModel = document.getElementById('deep-dive-model')!;
   private speechText = document.getElementById('speech-text')!;
-  private speechHint = document.getElementById('speech-hint')!;
+  private btnDeepDiveNext = document.getElementById('btn-deep-dive-next') as HTMLButtonElement;
+  private deepDiveCard = document.getElementById('deep-dive-card')!;
+  private ddSummaryModel = document.getElementById('dd-summary-model')!;
+  private ddSummarySolution = document.getElementById('dd-summary-solution')!;
+  private ddSummaryMoat = document.getElementById('dd-summary-moat')!;
+  private ddSummaryInsight = document.getElementById('dd-summary-insight')!;
+  private pitchExtraBubbles = document.getElementById('pitch-extra-bubbles')!;
+  private pitchProblemText = document.getElementById('pitch-problem-text')!;
+  private pitchMarketText = document.getElementById('pitch-market-text')!;
+  private pitchToolsRow = document.getElementById('pitch-tools-row')!;
+  private btnHearPitch = document.getElementById('btn-hear-pitch') as HTMLButtonElement;
+  private btnOpenFolder = document.getElementById('btn-open-folder') as HTMLButtonElement;
+  private btnDeepDive = document.getElementById('btn-deep-dive') as HTMLButtonElement;
 
-  private decisionPanel = document.getElementById('decision-panel')!;
+  // Always-visible Pass/Invest bar & Cheque drawer
+  private primaryActions = document.getElementById('primary-actions')!;
   private forcedDeployBanner = document.getElementById('forced-deploy-banner')!;
+  private btnPassMain = document.getElementById('btn-pass-main') as HTMLButtonElement;
+  private btnInvestMain = document.getElementById('btn-invest-main') as HTMLButtonElement;
+
+  private chequeDrawer = document.getElementById('cheque-drawer')!;
   private chequeRangeLabel = document.getElementById('cheque-range-label')!;
   private liveStakeLabel = document.getElementById('live-stake-label')!;
   private chequeSlider = document.getElementById('cheque-slider') as HTMLInputElement;
   private chequeNumber = document.getElementById('cheque-number') as HTMLInputElement;
-  private btnOpenFolder = document.getElementById('btn-open-folder') as HTMLButtonElement;
-  private btnPass = document.getElementById('btn-pass') as HTMLButtonElement;
-  private btnSendOffer = document.getElementById('btn-send-offer') as HTMLButtonElement;
+  private btnChequeBack = document.getElementById('btn-cheque-back') as HTMLButtonElement;
+  private btnConfirmCheque = document.getElementById('btn-confirm-cheque') as HTMLButtonElement;
 
+  // Modals
   private dossierModal = document.getElementById('dossier-modal')!;
   private dossierTabs = document.getElementById('dossier-tabs')!;
   private dossierHeading = document.getElementById('dossier-heading')!;
@@ -93,7 +138,21 @@ export class PitchRoomUI {
 
   private rivalModal = document.getElementById('rival-modal')!;
   private rivalHeading = document.getElementById('rival-heading')!;
+  private rivalFirstTip = document.getElementById('rival-first-tip')!;
   private rivalBody = document.getElementById('rival-body')!;
+
+  private lpWarningModal = document.getElementById('lp-warning-modal')!;
+  private lpWarningBody = document.getElementById('lp-warning-body')!;
+  private lpWarningForcedNote = document.getElementById('lp-warning-forced-note')!;
+  private btnLpInvest = document.getElementById('btn-lp-invest') as HTMLButtonElement;
+  private btnLpPass = document.getElementById('btn-lp-pass') as HTMLButtonElement;
+
+  private newsFlashModal = document.getElementById('news-flash-modal')!;
+  private newsFlashSub = document.getElementById('news-flash-sub')!;
+  private newsFirstTip = document.getElementById('news-first-tip')!;
+  private newsFlashList = document.getElementById('news-flash-list')!;
+  private newsValueDelta = document.getElementById('news-value-delta')!;
+  private btnCloseNewsFlash = document.getElementById('btn-close-news-flash') as HTMLButtonElement;
 
   private closeFundModal = document.getElementById('close-fund-modal')!;
   private closeFundSummary = document.getElementById('close-fund-summary')!;
@@ -102,32 +161,85 @@ export class PitchRoomUI {
 
   private endOverlay = document.getElementById('end-overlay')!;
 
-  // Typewriter & Deal UI state
-  private fullText = '';
-  private shownChars = 0;
-  private typeTimer: number | null = null;
-  private onTypingFinished?: () => void;
+  // UI state
+  private selectedMode: FundMode = 'quick';
   private activeDeskEvent: { title: string; body: string } | null = null;
   private scoreSavedThisRun = false;
   private activeDeal: StartupDeal | null = null;
-  private currentRemainingFundCr = STARTING_FUND_CR;
-  private currentChequeCr = 10;
+  private currentPhase: PitchPhase = 'entering';
+  private currentRemainingFundCr = QUICK_FUND_CR;
+  private currentChequeCr = 2;
   private currentFundName = DEFAULT_FUND_NAME;
+  private pitchExpanded = false;
+
+  // Speaker rotation, typewriter & lip-sync state
+  private speakerCursor = 0;
+  private activeSpeakerIdx = 0;
+  private typeTimer: number | null = null;
+  private typingFullText = '';
+  private typingTargetEl: HTMLElement | null = null;
+  private typingOnDone: (() => void) | null = null;
+
+  // Deep Dive flow state: 0 = idle, 1 = Solution, 2 = Moat, 3 = Insight, 4 = summary card
+  private deepDiveStep = 0;
+  private deepDiveCardOpen = false;
+
+  // Touch swipe tracking on founders
+  private swipeStartX = 0;
+  private swipeStartY = 0;
+  private swipeTracking = false;
 
   constructor(handlers: UIHandlers) {
     this.handlers = handlers;
-    this.pitchStepBtns = Array.from(
-      this.pitchSteps.querySelectorAll<HTMLButtonElement>('.pitch-step-btn'),
-    );
+    this.detectKeyboardCapability();
     this.bindEvents();
+    this.bindSwipeGestures();
+    this.bindKeyboardShortcuts();
     this.refreshMuteButton();
+    window.addEventListener('resize', () => {
+      if (this.activeDeal && !this.dealChips.classList.contains('hidden')) {
+        this.fitDealStrip(this.activeDeal);
+      }
+    });
+  }
+
+  private detectKeyboardCapability(): void {
+    if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+      document.body.classList.add('has-keyboard');
+    }
+    window.addEventListener(
+      'keydown',
+      () => {
+        document.body.classList.add('has-keyboard');
+      },
+      { passive: true },
+    );
   }
 
   private bindEvents(): void {
+    const selectMode = (mode: FundMode) => {
+      gameAudio.unlockAndStart();
+      gameAudio.playClick();
+      this.selectedMode = mode;
+      this.btnModeQuick.classList.toggle('active', mode === 'quick');
+      this.btnModeFull.classList.toggle('active', mode === 'full');
+    };
+
+    this.btnModeQuick.addEventListener('click', () => selectMode('quick'));
+    this.btnModeFull.addEventListener('click', () => selectMode('full'));
+
     this.btnStart.addEventListener('click', () => {
       gameAudio.unlockAndStart();
       gameAudio.playClick();
-      this.handlers.onClickStartFromTitle();
+      const raw = this.titleFundNameInput.value.trim().slice(0, 24);
+      this.handlers.onStartFromTitle(raw || this.currentFundName || DEFAULT_FUND_NAME, this.selectedMode);
+    });
+
+    this.titleFundNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !this.btnStart.disabled) {
+        e.preventDefault();
+        this.btnStart.click();
+      }
     });
 
     this.btnHomeLeaderboard.addEventListener('click', () => {
@@ -139,25 +251,6 @@ export class PitchRoomUI {
     this.btnCloseLeaderboard.addEventListener('click', () => {
       gameAudio.playClick();
       this.leaderboardModal.classList.add('hidden');
-    });
-
-    this.btnConfirmFundName.addEventListener('click', () => {
-      gameAudio.unlockAndStart();
-      gameAudio.playClick();
-      const raw = this.fundNameInput.value.trim().slice(0, 24);
-      this.handlers.onConfirmFundName(raw || DEFAULT_FUND_NAME);
-    });
-
-    this.fundNameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        this.btnConfirmFundName.click();
-      }
-    });
-
-    this.btnBackToTitle.addEventListener('click', () => {
-      gameAudio.playClick();
-      this.handlers.onBackToTitle();
     });
 
     this.btnMute.addEventListener('click', () => {
@@ -182,40 +275,66 @@ export class PitchRoomUI {
       this.handlers.onConfirmCloseFund();
     });
 
-    this.pitchStepBtns.forEach((btn, idx) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (btn.disabled) return;
-        gameAudio.playClick();
-        this.handlers.onSelectPitchBubble(idx);
-      });
+    this.firstRunTip.addEventListener('click', () => {
+      this.hideFirstRunTip();
     });
 
-    this.speechBubble.addEventListener('click', () => {
-      if (this.isTyping()) {
-        this.finishTypingImmediately();
-      } else {
-        gameAudio.playClick();
-        this.handlers.onAdvanceSpeech();
-      }
+    this.btnHearPitch.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.handlers.onHearPitch();
     });
 
     this.btnOpenFolder.addEventListener('click', () => {
       this.handlers.onOpenFolder();
     });
 
-    this.btnPass.addEventListener('click', () => {
-      if (this.btnPass.disabled) return;
+    this.btnDeepDive.addEventListener('click', () => {
+      if (this.currentPhase !== 'pitching' || !this.activeDeal) return;
+      gameAudio.playClick();
+      this.hideFirstRunTip();
+      this.handleDeepDiveButton();
+    });
+
+    this.btnDeepDiveNext.addEventListener('click', () => {
+      if (this.currentPhase !== 'pitching' || !this.activeDeal) return;
+      gameAudio.playClick();
+      this.advanceDeepDive();
+    });
+
+    this.speechBubble.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('button')) return;
+      if (this.typeTimer !== null) {
+        this.finishTypingImmediately();
+      } else if (this.deepDiveStep >= 1 && this.deepDiveStep <= 3) {
+        gameAudio.playClick();
+        this.advanceDeepDive();
+      }
+    });
+
+    this.btnPassMain.addEventListener('click', () => {
+      if (this.btnPassMain.disabled) return;
       this.handlers.onPassDeal();
     });
 
-    this.btnSendOffer.addEventListener('click', () => {
+    this.btnInvestMain.addEventListener('click', () => {
+      if (this.btnInvestMain.disabled) return;
+      gameAudio.playClick();
+      this.handlers.onOpenChequeDrawer();
+    });
+
+    this.btnChequeBack.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.handlers.onCloseChequeDrawer();
+    });
+
+    this.btnConfirmCheque.addEventListener('click', () => {
       if (!this.activeDeal) return;
       const amt = this.getClampedCheque();
       if (amt < this.activeDeal.minChequeCr || amt > this.currentRemainingFundCr) {
         return;
       }
-      this.handlers.onSendOffer(amt);
+      this.handlers.onConfirmCheque(amt);
     });
 
     this.chequeSlider.addEventListener('input', () => {
@@ -259,6 +378,193 @@ export class PitchRoomUI {
       gameAudio.playClick();
       this.intelModal.classList.add('hidden');
     });
+
+    this.btnCloseNewsFlash.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.newsFlashModal.classList.add('hidden');
+      this.handlers.onCloseNewsFlash();
+    });
+
+    this.btnLpInvest.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.handlers.onLpWarningInvest();
+    });
+
+    this.btnLpPass.addEventListener('click', () => {
+      if (this.btnLpPass.disabled) return;
+      gameAudio.playClick();
+      this.handlers.onLpWarningPass();
+    });
+  }
+
+  private hasAnyModalOpen(): boolean {
+    return (
+      !this.dossierModal.classList.contains('hidden') ||
+      !this.intelModal.classList.contains('hidden') ||
+      !this.rivalModal.classList.contains('hidden') ||
+      !this.lpWarningModal.classList.contains('hidden') ||
+      !this.newsFlashModal.classList.contains('hidden') ||
+      !this.closeFundModal.classList.contains('hidden') ||
+      !this.leaderboardModal.classList.contains('hidden') ||
+      !this.titleOverlay.classList.contains('hidden') ||
+      !this.endOverlay.classList.contains('hidden')
+    );
+  }
+
+  private bindSwipeGestures(): void {
+    const onStart = (x: number, y: number, target: EventTarget | null) => {
+      if (this.currentPhase !== 'pitching' || this.hasAnyModalOpen()) return;
+      if (target instanceof HTMLElement && target.closest('button, input, #bottom-deck, #top-hud')) {
+        return;
+      }
+      this.swipeTracking = true;
+      this.swipeStartX = x;
+      this.swipeStartY = y;
+    };
+
+    const onMove = (x: number, y: number) => {
+      if (!this.swipeTracking) return;
+      const dx = x - this.swipeStartX;
+      const dy = y - this.swipeStartY;
+      if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        this.swipeIndicator.classList.remove('hidden', 'swipe-pass', 'swipe-invest');
+        if (dx < 0) {
+          this.swipeIndicator.textContent = '← PASS';
+          this.swipeIndicator.classList.add('swipe-pass');
+        } else {
+          this.swipeIndicator.textContent = 'INVEST →';
+          this.swipeIndicator.classList.add('swipe-invest');
+        }
+      } else {
+        this.swipeIndicator.classList.add('hidden');
+      }
+    };
+
+    const onEnd = (x: number, y: number) => {
+      if (!this.swipeTracking) return;
+      this.swipeTracking = false;
+      this.swipeIndicator.classList.add('hidden');
+      const dx = x - this.swipeStartX;
+      const dy = y - this.swipeStartY;
+      if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0 && !this.btnPassMain.disabled) {
+          this.handlers.onPassDeal();
+        } else if (dx > 0 && !this.btnInvestMain.disabled) {
+          gameAudio.playClick();
+          this.handlers.onOpenChequeDrawer();
+        }
+      }
+    };
+
+    this.stageEl.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 1) {
+          onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+        }
+      },
+      { passive: true },
+    );
+    this.stageEl.addEventListener(
+      'touchmove',
+      (e) => {
+        if (this.swipeTracking && e.touches.length === 1) {
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      },
+      { passive: true },
+    );
+    this.stageEl.addEventListener(
+      'touchend',
+      (e) => {
+        if (this.swipeTracking && e.changedTouches.length >= 1) {
+          onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }
+      },
+      { passive: true },
+    );
+  }
+
+  private bindKeyboardShortcuts(): void {
+    window.addEventListener('keydown', (e) => {
+      const target = e.target as HTMLElement | null;
+      const isTextInput =
+        target instanceof HTMLInputElement &&
+        (target.type === 'text' || target.type === 'search');
+      const isNumberInput =
+        target instanceof HTMLInputElement && target.type === 'number';
+
+      if (isTextInput) return;
+
+      // Close Newspaper Flash with Enter or Space
+      if (!this.newsFlashModal.classList.contains('hidden')) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.btnCloseNewsFlash.click();
+        }
+        return;
+      }
+
+      // Close Dossier or Intel modal on Escape
+      if (e.key === 'Escape') {
+        if (!this.dossierModal.classList.contains('hidden')) {
+          this.dossierModal.classList.add('hidden');
+          return;
+        }
+        if (!this.intelModal.classList.contains('hidden')) {
+          this.intelModal.classList.add('hidden');
+          return;
+        }
+        if (this.currentPhase === 'cheque') {
+          this.handlers.onCloseChequeDrawer();
+          return;
+        }
+      }
+
+      if (this.hasAnyModalOpen()) return;
+
+      // Cheque drawer keyboard controls
+      if (this.currentPhase === 'cheque') {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          this.btnConfirmCheque.click();
+          return;
+        }
+        if (!isNumberInput && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          e.preventDefault();
+          const step = parseFloat(this.chequeSlider.step) || 1;
+          const delta = e.key === 'ArrowRight' ? step : -step;
+          const next = this.clampCheque(this.currentChequeCr + delta);
+          this.currentChequeCr = next;
+          this.chequeSlider.value = String(next);
+          this.chequeNumber.value = String(next);
+          this.updateLiveStake();
+        }
+        return;
+      }
+
+      // Pitching phase shortcuts: Left/P = Pass, Right/I = Invest, Space = Hear the pitch
+      if (this.currentPhase === 'pitching') {
+        if (e.key === 'ArrowLeft' || e.key === 'p' || e.key === 'P') {
+          if (!this.btnPassMain.disabled) {
+            e.preventDefault();
+            this.handlers.onPassDeal();
+          }
+        } else if (e.key === 'ArrowRight' || e.key === 'i' || e.key === 'I') {
+          if (!this.btnInvestMain.disabled) {
+            e.preventDefault();
+            gameAudio.playClick();
+            this.handlers.onOpenChequeDrawer();
+          }
+        } else if (e.key === ' ') {
+          if (!this.pitchExpanded && !this.btnHearPitch.classList.contains('hidden')) {
+            e.preventDefault();
+            gameAudio.playClick();
+            this.handlers.onHearPitch();
+          }
+        }
+      }
+    });
   }
 
   private clampCheque(raw: number): number {
@@ -277,15 +583,15 @@ export class PitchRoomUI {
     if (!this.activeDeal) return;
     const canAfford = this.currentRemainingFundCr >= this.activeDeal.minChequeCr;
     if (!canAfford) {
-      this.liveStakeLabel.textContent = 'Min > Fund';
-      this.btnSendOffer.disabled = true;
-      this.btnSendOffer.textContent = 'PASS ONLY';
+      this.liveStakeLabel.textContent = 'Min > Cash';
+      this.btnConfirmCheque.disabled = true;
+      this.btnConfirmCheque.innerHTML = 'CANNOT AFFORD';
       return;
     }
     const stake = calculateStakePct(this.currentChequeCr, this.activeDeal.preMoneyCr);
     this.liveStakeLabel.textContent = `Stake: ${stake.toFixed(1)}%`;
-    this.btnSendOffer.disabled = false;
-    this.btnSendOffer.textContent = `OFFER ₹${this.currentChequeCr} Cr`;
+    this.btnConfirmCheque.disabled = false;
+    this.btnConfirmCheque.innerHTML = `CONFIRM ₹${this.currentChequeCr} Cr <span class="kbd-hint">↵</span>`;
   }
 
   public setReadyToStart(): void {
@@ -300,11 +606,14 @@ export class PitchRoomUI {
   public setFundName(name: string): void {
     this.currentFundName = name.trim().slice(0, 24) || DEFAULT_FUND_NAME;
     this.hudFundName.textContent = this.currentFundName.toUpperCase();
+    if (this.currentFundName !== DEFAULT_FUND_NAME) {
+      this.titleFundNameInput.value = this.currentFundName;
+    }
   }
 
   public showTitle(): void {
+    this.cancelTyping();
     this.titleOverlay.classList.remove('hidden');
-    this.fundNameOverlay.classList.add('hidden');
     this.leaderboardModal.classList.add('hidden');
     this.topHud.classList.add('hidden');
     this.bottomDeck.classList.add('hidden');
@@ -312,18 +621,9 @@ export class PitchRoomUI {
     this.dossierModal.classList.add('hidden');
     this.intelModal.classList.add('hidden');
     this.rivalModal.classList.add('hidden');
+    this.lpWarningModal.classList.add('hidden');
+    this.newsFlashModal.classList.add('hidden');
     this.closeFundModal.classList.add('hidden');
-  }
-
-  public showFundNameScreen(prefill = ''): void {
-    this.titleOverlay.classList.add('hidden');
-    this.leaderboardModal.classList.add('hidden');
-    this.endOverlay.classList.add('hidden');
-    this.topHud.classList.add('hidden');
-    this.bottomDeck.classList.add('hidden');
-    this.fundNameInput.value = prefill;
-    this.fundNameOverlay.classList.remove('hidden');
-    window.setTimeout(() => this.fundNameInput.focus(), 40);
   }
 
   public openHomeLeaderboardModal(leaderboard: LeaderboardEntry[]): void {
@@ -342,10 +642,11 @@ export class PitchRoomUI {
 
   public showGameplay(): void {
     this.titleOverlay.classList.add('hidden');
-    this.fundNameOverlay.classList.add('hidden');
     this.leaderboardModal.classList.add('hidden');
     this.endOverlay.classList.add('hidden');
     this.rivalModal.classList.add('hidden');
+    this.lpWarningModal.classList.add('hidden');
+    this.newsFlashModal.classList.add('hidden');
     this.closeFundModal.classList.add('hidden');
     this.topHud.classList.remove('hidden');
     this.bottomDeck.classList.remove('hidden');
@@ -356,24 +657,89 @@ export class PitchRoomUI {
     pitchIndex: number,
     dealsBacked: number,
     remainingFundCr: number,
+    estimatedFundValueCr: number,
+    valueDirection: 'flat' | 'up' | 'down' = 'flat',
   ): void {
     this.currentRemainingFundCr = round1(remainingFundCr);
     this.hudPitchLabel.textContent = `Pitch #${pitchIndex + 1}`;
     this.hudDealsLabel.textContent = `${dealsBacked} Backed`;
     this.hudFundLabel.textContent = `₹${this.currentRemainingFundCr} Cr`;
+
+    const arrow = valueDirection === 'up' ? ' ▲' : valueDirection === 'down' ? ' ▼' : '';
+    this.hudValueLabel.textContent = `₹${round1(estimatedFundValueCr)} Cr${arrow}`;
+    this.hudValueMeter.classList.toggle('val-up', valueDirection === 'up');
+    this.hudValueMeter.classList.toggle('val-down', valueDirection === 'down');
+  }
+
+  public showFirstRunTip(text: string): void {
+    this.firstRunTip.textContent = `💡 ${text}`;
+    this.firstRunTip.classList.remove('hidden');
+  }
+
+  public hideFirstRunTip(): void {
+    this.firstRunTip.classList.add('hidden');
   }
 
   public renderDealChips(deal: StartupDeal): void {
+    const raiseCr = Math.round(deal.roundSizeCr);
+    const preCr = Math.round(deal.preMoneyCr);
+    const minCr = Math.round(deal.minChequeCr);
+
     this.dealChips.innerHTML = `
-      <span class="fact-chip">${deal.sectorIcon} ${deal.sector}</span>
-      <span class="fact-chip">${deal.countryFlag} ${deal.countryCode}</span>
-      <span class="fact-chip">📅 ${deal.yearRange}</span>
-      <span class="fact-chip fact-chip-teal">📈 ${deal.traction}</span>
-      <span class="fact-chip">💰 Rnd ₹${deal.roundSizeCr} Cr</span>
-      <span class="fact-chip fact-chip-gold">🏷️ Pre ₹${deal.preMoneyCr} Cr</span>
-      <span class="fact-chip">✍️ Min ₹${deal.minChequeCr} Cr</span>
+      <span class="deal-strip-inner">
+        <span class="deal-strip-part deal-strip-sector">${deal.sectorIcon} ${this.escapeHtml(deal.sector)}</span><span class="deal-strip-sep">·</span><span class="deal-strip-traction">${this.escapeHtml(deal.traction)}</span><span class="deal-strip-sep">·</span><span class="deal-strip-part">Raise ₹${raiseCr} Cr</span><span class="deal-strip-sep">·</span><span class="deal-strip-pre">Pre ₹${preCr} Cr</span><span class="deal-strip-sep">·</span><span class="deal-strip-part">Min ₹${minCr} Cr</span>
+      </span>
     `;
-    this.dealChips.classList.remove('hidden');
+    this.dealChips.classList.remove('hidden', 'strip-tight');
+    this.fitDealStrip(deal);
+  }
+
+  private fitDealStrip(deal: StartupDeal): void {
+    const inner = this.dealChips.querySelector('.deal-strip-inner') as HTMLElement | null;
+    const sectorEl = this.dealChips.querySelector('.deal-strip-sector') as HTMLElement | null;
+    if (!inner || !sectorEl) return;
+
+    const fullSector = `${deal.sectorIcon} ${deal.sector}`;
+    const iconOnly = deal.sectorIcon;
+
+    const cs = window.getComputedStyle(this.dealChips);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const availWidth = Math.max(0, this.dealChips.clientWidth - padX);
+    if (availWidth <= 0) return;
+
+    // Reset to full sector & default typography
+    sectorEl.textContent = fullSector;
+    this.dealChips.classList.remove('strip-tight');
+    this.dealChips.style.letterSpacing = '';
+    inner.classList.add('measuring');
+
+    const trySizes = (sizes: number[]): boolean => {
+      for (const sz of sizes) {
+        this.dealChips.style.fontSize = `${sz}px`;
+        if (inner.scrollWidth <= availWidth) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // 1. Try full sector name from 13.5px down to 12px
+    let fits = trySizes([13.5, 13, 12.5, 12]);
+
+    // 2. If still overflowing, show sector as icon only and try 13.5px down to 12px
+    if (!fits) {
+      sectorEl.textContent = iconOnly;
+      fits = trySizes([13.5, 13, 12.5, 12]);
+    }
+
+    // 3. If still slightly wide at 12px, tighten dot spacing and letter-spacing slightly (min font-size stays 12px)
+    if (!fits) {
+      this.dealChips.classList.add('strip-tight');
+      this.dealChips.style.fontSize = '12px';
+      this.dealChips.style.letterSpacing = '-0.45px';
+    }
+
+    inner.classList.remove('measuring');
   }
 
   public setDeskEvent(deal: StartupDeal | null): void {
@@ -409,149 +775,391 @@ export class PitchRoomUI {
     this.closeFundModal.classList.remove('hidden');
   }
 
-  public setSpeaker(name: string, codeName: string): void {
-    this.speakerName.textContent = name;
-    this.dealCodename.textContent = codeName;
+  // =========================================================================
+  // TYPEWRITER, SPEAKER ROTATION & 4-FRAME LIP-SYNC
+  // =========================================================================
+  private nextSpeakerIdx(): number {
+    const count = this.activeDeal?.founders.length ?? 1;
+    const idx = this.speakerCursor % Math.max(1, count);
+    this.speakerCursor++;
+    return idx;
   }
 
-  public setPitchSteps(activeIndex: number | null, maxUnlockedIndex = 0): void {
-    if (activeIndex === null) {
-      this.pitchSteps.classList.add('hidden');
-      return;
+  private setActiveSpeakerUI(speakerIdx: number): void {
+    this.activeSpeakerIdx = speakerIdx;
+    const deal = this.activeDeal;
+    if (!deal || deal.founders.length === 0) return;
+    const count = deal.founders.length;
+    const idx = speakerIdx % count;
+    const f = deal.founders[idx];
+    this.speakerName.textContent = `${f.name} (${f.role})`;
+
+    const caretPositions =
+      count >= 4
+        ? ['21%', '40%', '60%', '79%']
+        : count === 3
+          ? ['25%', '50%', '75%']
+          : count === 2
+            ? ['35%', '65%']
+            : ['50%'];
+    this.speechBubble.style.setProperty('--caret-x', caretPositions[idx] ?? '50%');
+  }
+
+  private mapCharToMouth(ch: string, charIndex: number): { mouth: MouthFrame; delayMs: number } {
+    if (ch === '.' || ch === '!' || ch === '?') {
+      return { mouth: 'closed', delayMs: 170 };
     }
-    this.pitchSteps.classList.remove('hidden');
-    this.pitchStepBtns.forEach((btn, idx) => {
-      const unlocked = idx <= maxUnlockedIndex;
-      btn.disabled = !unlocked;
-      btn.classList.toggle('active', idx === activeIndex);
-      btn.classList.toggle('seen', unlocked);
-    });
+    if (ch === ',' || ch === ';' || ch === ':' || ch === '—' || ch === '–' || ch === '-') {
+      return { mouth: 'closed', delayMs: 115 };
+    }
+    if (ch === ' ' || ch === '\n') {
+      return { mouth: 'closed', delayMs: 24 };
+    }
+    const lower = ch.toLowerCase();
+    if (lower === 'o' || lower === 'u' || lower === 'w') {
+      return { mouth: 'round', delayMs: 28 };
+    }
+    if (lower === 'a' || lower === 'e' || lower === 'i') {
+      return { mouth: 'open', delayMs: 28 };
+    }
+    // Consonants alternate mostly 'slight' with occasional 'open' for natural cadence
+    const mouth: MouthFrame = charIndex % 5 === 0 ? 'open' : 'slight';
+    return { mouth, delayMs: 26 };
   }
 
-  public showSpeechImmediate(text: string, hintText: string): void {
+  private cancelTyping(): void {
     if (this.typeTimer !== null) {
-      window.clearInterval(this.typeTimer);
+      window.clearTimeout(this.typeTimer);
       this.typeTimer = null;
     }
-    this.fullText = text;
-    this.shownChars = text.length;
-    this.onTypingFinished = undefined;
-    this.speechText.textContent = text;
-    this.speechHint.textContent = hintText;
+    this.typingTargetEl = null;
+    this.typingFullText = '';
+    this.typingOnDone = null;
+    this.handlers.onLipSync(this.activeSpeakerIdx, 'closed', false);
   }
 
-  public isTyping(): boolean {
-    return this.typeTimer !== null;
-  }
-
-  public finishTypingImmediately(): void {
+  private finishTypingImmediately(): void {
     if (this.typeTimer !== null) {
-      window.clearInterval(this.typeTimer);
+      window.clearTimeout(this.typeTimer);
       this.typeTimer = null;
     }
-    this.shownChars = this.fullText.length;
-    this.speechText.textContent = this.fullText;
-    const cb = this.onTypingFinished;
-    this.onTypingFinished = undefined;
-    cb?.();
+    const target = this.typingTargetEl;
+    const full = this.typingFullText;
+    const onDone = this.typingOnDone;
+    this.typingTargetEl = null;
+    this.typingFullText = '';
+    this.typingOnDone = null;
+    if (target) {
+      target.textContent = full;
+    }
+    this.handlers.onLipSync(this.activeSpeakerIdx, 'closed', false);
+    onDone?.();
   }
 
-  public typeSpeech(text: string, hintText: string, onComplete?: () => void): void {
-    if (this.typeTimer !== null) {
-      window.clearInterval(this.typeTimer);
-      this.typeTimer = null;
-    }
-    this.fullText = text;
-    this.shownChars = 0;
-    this.speechText.textContent = '';
-    this.speechHint.textContent = 'Tap to skip ▸';
-    this.onTypingFinished = () => {
-      this.speechHint.textContent = hintText;
-      onComplete?.();
-    };
+  private typeIntoElement(
+    el: HTMLElement,
+    text: string,
+    speakerIdx: number,
+    onDone?: () => void,
+  ): void {
+    this.cancelTyping();
+    this.setActiveSpeakerUI(speakerIdx);
+    this.typingTargetEl = el;
+    this.typingFullText = text;
+    this.typingOnDone = onDone ?? null;
+    el.textContent = '';
 
-    this.typeTimer = window.setInterval(() => {
-      this.shownChars += 2;
-      if (this.shownChars >= this.fullText.length) {
-        this.shownChars = this.fullText.length;
-        this.speechText.textContent = this.fullText;
-        if (this.typeTimer !== null) {
-          window.clearInterval(this.typeTimer);
-          this.typeTimer = null;
-        }
-        const cb = this.onTypingFinished;
-        this.onTypingFinished = undefined;
+    let pos = 0;
+    const step = () => {
+      if (this.typingTargetEl !== el) return;
+      if (pos >= text.length) {
+        this.typeTimer = null;
+        this.typingTargetEl = null;
+        this.typingFullText = '';
+        const cb = this.typingOnDone;
+        this.typingOnDone = null;
+        this.handlers.onLipSync(speakerIdx, 'closed', false);
         cb?.();
-      } else {
-        this.speechText.textContent = this.fullText.slice(0, this.shownChars);
+        return;
+      }
+
+      const ch = text[pos];
+      pos++;
+      el.textContent = text.slice(0, pos);
+
+      const { mouth, delayMs } = this.mapCharToMouth(ch, pos);
+      if (ch !== ' ' && ch !== '\n') {
         gameAudio.playTypewriter();
       }
-    }, 22);
+      this.handlers.onLipSync(speakerIdx, mouth, true);
+      this.typeTimer = window.setTimeout(step, delayMs);
+    };
+
+    step();
   }
 
-  public setPhaseUI(
-    phase: PitchPhase,
-    deal: StartupDeal,
-    remainingFundCr: number,
-    forcedDeployment = false,
-  ): void {
-    this.activeDeal = deal;
-    this.currentRemainingFundCr = round1(remainingFundCr);
-
-    if (phase === 'entering' || phase === 'pitching' || phase === 'reacting' || phase === 'rival_offer') {
-      this.decisionPanel.classList.add('hidden');
-      if (phase === 'entering') {
-        this.dealChips.classList.add('hidden');
-      } else {
-        this.renderDealChips(deal);
-      }
-      return;
-    }
-
-    if (phase === 'deciding') {
-      this.renderDealChips(deal);
-      this.configureChequeControls(deal, this.currentRemainingFundCr, forcedDeployment);
-      this.decisionPanel.classList.remove('hidden');
+  // =========================================================================
+  // DEEP DIVE (3 SPEECH BUBBLES + REREADABLE SUMMARY CARD)
+  // =========================================================================
+  private handleDeepDiveButton(): void {
+    if (!this.activeDeal) return;
+    if (this.deepDiveStep === 0) {
+      this.startDeepDiveStep(1);
+    } else if (this.deepDiveStep >= 1 && this.deepDiveStep <= 3) {
+      this.advanceDeepDive();
+    } else {
+      // Already completed: toggle compact summary card so player can reread anytime
+      this.deepDiveCardOpen = !this.deepDiveCardOpen;
+      this.deepDiveCard.classList.toggle('hidden', !this.deepDiveCardOpen);
+      this.btnDeepDive.textContent = this.deepDiveCardOpen ? '🔍 Hide Dive' : '🔍 Deep Dive';
     }
   }
 
-  private configureChequeControls(
+  private startDeepDiveStep(step: 1 | 2 | 3): void {
+    if (!this.activeDeal) return;
+    this.deepDiveStep = step;
+    this.deepDiveCardOpen = false;
+    this.deepDiveCard.classList.add('hidden');
+    this.pitchExtraBubbles.classList.add('hidden');
+
+    const dd = this.activeDeal.deepDive;
+    const speakerIdx = this.nextSpeakerIdx();
+
+    if (step === 1) {
+      this.deepDiveKicker.textContent = '🔍 DEEP DIVE 1/3 • SOLUTION';
+      this.deepDiveKicker.classList.remove('hidden');
+      this.deepDiveModel.textContent = `Model: ${this.activeDeal.businessModel}`;
+      this.deepDiveModel.classList.remove('hidden');
+      this.btnDeepDiveNext.textContent = 'Next: Moat (2/3) →';
+      this.btnDeepDiveNext.classList.remove('hidden');
+      this.btnDeepDive.textContent = '🔍 Dive (1/3)';
+      this.typeIntoElement(this.speechText, dd.solution, speakerIdx);
+    } else if (step === 2) {
+      this.deepDiveKicker.textContent = '🔍 DEEP DIVE 2/3 • MOAT';
+      this.deepDiveKicker.classList.remove('hidden');
+      this.deepDiveModel.classList.add('hidden');
+      this.btnDeepDiveNext.textContent = 'Next: Founder Insight (3/3) →';
+      this.btnDeepDiveNext.classList.remove('hidden');
+      this.btnDeepDive.textContent = '🔍 Dive (2/3)';
+      this.typeIntoElement(this.speechText, dd.moat, speakerIdx);
+    } else {
+      this.deepDiveKicker.textContent = '🔍 DEEP DIVE 3/3 • FOUNDER INSIGHT';
+      this.deepDiveKicker.classList.remove('hidden');
+      this.deepDiveModel.classList.add('hidden');
+      this.btnDeepDiveNext.textContent = 'View Deep Dive Card ✓';
+      this.btnDeepDiveNext.classList.remove('hidden');
+      this.btnDeepDive.textContent = '🔍 Dive (3/3)';
+      this.typeIntoElement(this.speechText, dd.insight, speakerIdx);
+    }
+  }
+
+  private advanceDeepDive(): void {
+    if (!this.activeDeal) return;
+    if (this.deepDiveStep === 1) {
+      this.startDeepDiveStep(2);
+    } else if (this.deepDiveStep === 2) {
+      this.startDeepDiveStep(3);
+    } else if (this.deepDiveStep === 3) {
+      this.finishDeepDiveToCard();
+    }
+  }
+
+  private finishDeepDiveToCard(): void {
+    if (!this.activeDeal) return;
+    this.cancelTyping();
+    this.deepDiveStep = 4;
+    this.deepDiveCardOpen = true;
+
+    this.deepDiveKicker.classList.add('hidden');
+    this.deepDiveModel.classList.add('hidden');
+    this.btnDeepDiveNext.classList.add('hidden');
+    this.speechText.textContent = this.activeDeal.oneLiner;
+
+    this.ddSummaryModel.textContent = this.activeDeal.businessModel;
+    this.ddSummarySolution.textContent = this.activeDeal.deepDive.solution;
+    this.ddSummaryMoat.textContent = this.activeDeal.deepDive.moat;
+    this.ddSummaryInsight.textContent = this.activeDeal.deepDive.insight;
+    this.deepDiveCard.classList.remove('hidden');
+    this.btnDeepDive.textContent = '🔍 Hide Dive';
+    if (this.pitchExpanded) {
+      this.pitchExtraBubbles.classList.remove('hidden');
+    }
+  }
+
+  public showPitchOverview(
     deal: StartupDeal,
     remainingFundCr: number,
     forcedDeployment: boolean,
   ): void {
-    const canAfford = remainingFundCr >= deal.minChequeCr;
-    const min = deal.minChequeCr;
-    const max = Math.max(min, remainingFundCr);
-    const defaultAmt = canAfford
-      ? round1(Math.min(max, Math.max(min, Math.min(deal.roundSizeCr, 25))))
-      : min;
+    this.cancelTyping();
+    this.activeDeal = deal;
+    this.currentPhase = 'pitching';
+    this.currentRemainingFundCr = round1(remainingFundCr);
+    this.pitchExpanded = false;
+    this.speakerCursor = 0;
+    this.deepDiveStep = 0;
+    this.deepDiveCardOpen = false;
 
-    this.currentChequeCr = defaultAmt;
+    this.dealCodename.textContent = deal.codeName;
+    this.dejavuTag.classList.toggle('hidden', !deal.isDejaVu);
+
+    this.deepDiveKicker.classList.add('hidden');
+    this.deepDiveModel.classList.add('hidden');
+    this.btnDeepDiveNext.classList.add('hidden');
+    this.deepDiveCard.classList.add('hidden');
+    this.btnDeepDive.textContent = '🔍 Deep Dive';
+
+    this.pitchProblemText.textContent = deal.problemLine;
+    this.pitchMarketText.textContent = deal.marketLine;
+    this.pitchExtraBubbles.classList.add('hidden');
+    this.pitchToolsRow.classList.remove('hidden');
+    this.btnHearPitch.classList.remove('hidden');
+
+    this.renderDealChips(deal);
+    this.chequeDrawer.classList.add('hidden');
+    this.primaryActions.classList.remove('hidden');
+
+    const canAfford = this.currentRemainingFundCr >= deal.minChequeCr;
+    const mustInvest = forcedDeployment && canAfford;
+    this.btnPassMain.disabled = mustInvest;
+    this.btnInvestMain.disabled = !canAfford;
+    this.forcedDeployBanner.classList.toggle('hidden', !mustInvest);
+
+    // Type out the opening pitch line with live lip-sync from founder 0
+    const openerIdx = this.nextSpeakerIdx();
+    this.typeIntoElement(this.speechText, deal.oneLiner, openerIdx);
+  }
+
+  public expandPitchDetails(): void {
+    if (!this.activeDeal) return;
+    const deal = this.activeDeal;
+    this.pitchExpanded = true;
+    this.btnHearPitch.classList.add('hidden');
+
+    // If mid-Deep Dive, restore one-liner cleanly before showing Problem & Market
+    if (this.deepDiveStep >= 1 && this.deepDiveStep <= 3) {
+      this.deepDiveKicker.classList.add('hidden');
+      this.deepDiveModel.classList.add('hidden');
+      this.btnDeepDiveNext.classList.add('hidden');
+      this.deepDiveStep = 0;
+      this.btnDeepDive.textContent = '🔍 Deep Dive';
+      this.speechText.textContent = deal.oneLiner;
+    }
+
+    this.pitchExtraBubbles.classList.remove('hidden');
+    this.pitchMarketText.textContent = '';
+
+    // Rotate speaker for Problem bubble, then rotate again for Market bubble
+    const probSpeaker = this.nextSpeakerIdx();
+    this.typeIntoElement(this.pitchProblemText, deal.problemLine, probSpeaker, () => {
+      if (this.activeDeal !== deal || this.currentPhase !== 'pitching') return;
+      const mktSpeaker = this.nextSpeakerIdx();
+      this.typeIntoElement(this.pitchMarketText, deal.marketLine, mktSpeaker);
+    });
+  }
+
+  public openChequeDrawer(deal: StartupDeal, remainingFundCr: number): void {
+    this.cancelTyping();
+    this.activeDeal = deal;
+    this.currentPhase = 'cheque';
+    this.currentRemainingFundCr = round1(remainingFundCr);
+
+    const canAfford = this.currentRemainingFundCr >= deal.minChequeCr;
+    const min = deal.minChequeCr;
+    const max = Math.max(min, this.currentRemainingFundCr);
+
+    // Preset to minimum cheque so most players just confirm
+    this.currentChequeCr = min;
     this.chequeSlider.min = String(min);
     this.chequeSlider.max = String(max);
     this.chequeSlider.step = max - min <= 15 ? '0.5' : '1';
-    this.chequeSlider.value = String(defaultAmt);
+    this.chequeSlider.value = String(min);
     this.chequeSlider.disabled = !canAfford;
 
     this.chequeNumber.min = String(min);
     this.chequeNumber.max = String(max);
-    this.chequeNumber.value = String(defaultAmt);
+    this.chequeNumber.value = String(min);
     this.chequeNumber.disabled = !canAfford;
-
-    const mustInvest = forcedDeployment && canAfford;
-    this.btnPass.disabled = mustInvest;
-    this.forcedDeployBanner.classList.toggle('hidden', !mustInvest);
 
     this.chequeRangeLabel.textContent = canAfford
       ? `Min ₹${min} Cr • Max ₹${max} Cr`
-      : `Need ₹${min} Cr (Fund ₹${remainingFundCr} Cr)`;
+      : `Need ₹${min} Cr (Cash ₹${this.currentRemainingFundCr} Cr)`;
     this.updateLiveStake();
+
+    this.pitchExtraBubbles.classList.add('hidden');
+    this.deepDiveCard.classList.add('hidden');
+    this.deepDiveModel.classList.add('hidden');
+    this.btnDeepDiveNext.classList.add('hidden');
+    this.primaryActions.classList.add('hidden');
+    this.chequeDrawer.classList.remove('hidden');
+  }
+
+  public closeChequeDrawer(): void {
+    this.currentPhase = 'pitching';
+    this.chequeDrawer.classList.add('hidden');
+    this.primaryActions.classList.remove('hidden');
+    if (this.pitchExpanded) {
+      this.pitchExtraBubbles.classList.remove('hidden');
+    }
+    if (this.deepDiveCardOpen) {
+      this.deepDiveCard.classList.remove('hidden');
+    }
+    if (this.deepDiveStep === 1) {
+      this.deepDiveModel.classList.remove('hidden');
+    }
+    if (this.deepDiveStep >= 1 && this.deepDiveStep <= 3) {
+      this.btnDeepDiveNext.classList.remove('hidden');
+    }
+  }
+
+  public setPhaseState(phase: PitchPhase): void {
+    this.currentPhase = phase;
+    if (phase === 'lp_warning') {
+      this.cancelTyping();
+      this.chequeDrawer.classList.add('hidden');
+      return;
+    }
+    if (
+      phase === 'entering' ||
+      phase === 'reacting' ||
+      phase === 'rival_offer' ||
+      phase === 'news_flash'
+    ) {
+      this.cancelTyping();
+      this.chequeDrawer.classList.add('hidden');
+      this.pitchToolsRow.classList.add('hidden');
+      this.btnDeepDiveNext.classList.add('hidden');
+      this.deepDiveKicker.classList.add('hidden');
+      this.deepDiveModel.classList.add('hidden');
+      this.btnPassMain.disabled = true;
+      this.btnInvestMain.disabled = true;
+    }
+  }
+
+  public showReactionText(speaker: string, codeName: string, text: string): void {
+    this.cancelTyping();
+    this.dealCodename.textContent = codeName;
+    this.dejavuTag.classList.add('hidden');
+    this.pitchExtraBubbles.classList.add('hidden');
+    this.deepDiveCard.classList.add('hidden');
+    this.deepDiveKicker.classList.add('hidden');
+    this.deepDiveModel.classList.add('hidden');
+    this.btnDeepDiveNext.classList.add('hidden');
+    this.pitchToolsRow.classList.add('hidden');
+
+    if (this.activeDeal && this.activeDeal.founders.length > 0) {
+      const spIdx = this.nextSpeakerIdx();
+      this.typeIntoElement(this.speechText, text, spIdx);
+    } else {
+      this.speakerName.textContent = speaker;
+      this.speechText.textContent = text;
+    }
   }
 
   public openDossierModal(deal: StartupDeal): void {
     this.dossierHeading.textContent = `FOUNDER PROFILES • ${deal.codeName.toUpperCase()}`;
     this.dossierTabs.innerHTML = '';
+    const countryName = COUNTRY_NAMES[deal.countryCode] ?? deal.countryCode;
 
     const renderFounderIndex = (idx: number) => {
       const f = deal.founders[idx];
@@ -571,6 +1179,10 @@ export class PitchRoomUI {
               <div class="founder-head-sub"><b>${this.escapeHtml(f.role)}</b> • Age ${f.age}</div>
               <div class="founder-head-sub">${this.escapeHtml(f.education)}</div>
             </div>
+          </div>
+          <div class="founder-row">
+            <span class="f-icon">📍</span>
+            <div><span class="f-label">Based in:</span> ${deal.countryFlag} ${this.escapeHtml(countryName)}</div>
           </div>
           <div class="founder-row">
             <span class="f-icon">💼</span>
@@ -616,7 +1228,15 @@ export class PitchRoomUI {
     deal: StartupDeal,
     offer: RivalOffer,
     remainingFundCr: number,
+    firstRunTipText?: string,
   ): void {
+    if (firstRunTipText) {
+      this.rivalFirstTip.textContent = `💡 ${firstRunTipText}`;
+      this.rivalFirstTip.classList.remove('hidden');
+    } else {
+      this.rivalFirstTip.classList.add('hidden');
+    }
+
     if (offer.founderPickedYou) {
       this.rivalHeading.textContent = '🤝 FOUNDER PICKED YOU!';
       this.rivalBody.innerHTML = `
@@ -704,6 +1324,72 @@ export class PitchRoomUI {
     });
   }
 
+  public openLpWarningModal(
+    warning: LpSectorWarning,
+    forcedDeployment: boolean,
+  ): void {
+    this.lpWarningBody.textContent = `LP note: You took a hit on ${warning.codeName} in ${warning.sector}. Sure you want another bet here?`;
+    this.btnLpPass.disabled = forcedDeployment;
+    this.lpWarningForcedNote.classList.toggle('hidden', !forcedDeployment);
+    this.lpWarningModal.classList.remove('hidden');
+  }
+
+  public closeLpWarningModal(): void {
+    this.lpWarningModal.classList.add('hidden');
+  }
+
+  public openNewsFlashModal(payload: NewsFlashPayload, firstRunTipText?: string): void {
+    this.newsFlashSub.textContent = `THE VENTURE CHRONICLE • YEAR ${payload.yearNumber}`;
+    if (firstRunTipText) {
+      this.newsFirstTip.textContent = `💡 ${firstRunTipText}`;
+      this.newsFirstTip.classList.remove('hidden');
+    } else {
+      this.newsFirstTip.classList.add('hidden');
+    }
+
+    if (payload.items.length === 0) {
+      this.newsFlashList.innerHTML = `<div class="news-quiet">Quiet year. No news.</div>`;
+    } else {
+      this.newsFlashList.innerHTML = payload.items
+        .map((item) => {
+          if (item.isPassedMiss || item.sentiment === 'missed') {
+            return `
+              <div class="news-headline-row news-missed">
+                <span>📰 ${this.escapeHtml(item.headline)}</span>
+                <span class="news-passed-stamp">You passed</span>
+              </div>
+            `;
+          }
+          const cls =
+            item.sentiment === 'recovery'
+              ? 'news-recovery'
+              : item.sentiment === 'good'
+                ? 'news-good'
+                : 'news-bad';
+          const icon =
+            item.sentiment === 'recovery' ? '🔥' : item.sentiment === 'good' ? '▲' : '▼';
+          const deltaStr =
+            item.valueDeltaCr >= 0
+              ? `+₹${item.valueDeltaCr.toFixed(1)} Cr`
+              : `-₹${Math.abs(item.valueDeltaCr).toFixed(1)} Cr`;
+          return `
+            <div class="news-headline-row ${cls}">
+              <span>${icon} ${this.escapeHtml(item.headline)}</span>
+              <span class="news-delta">${deltaStr}</span>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    const diff = round1(payload.fundValueAfterCr - payload.fundValueBeforeCr);
+    const diffCol = diff > 0 ? '#7bed9f' : diff < 0 ? '#ff8787' : '#ffe08a';
+    const diffArrow = diff > 0 ? '▲' : diff < 0 ? '▼' : '•';
+    this.newsValueDelta.innerHTML = `₹${payload.fundValueBeforeCr} Cr → <span style="color:${diffCol};">₹${payload.fundValueAfterCr} Cr ${diffArrow}</span>`;
+
+    this.newsFlashModal.classList.remove('hidden');
+  }
+
   public renderNewspaperReveal(
     decisions: PitchDecision[],
     revealedCount: number,
@@ -711,11 +1397,14 @@ export class PitchRoomUI {
     leaderboard: LeaderboardEntry[],
     fundName: string,
   ): void {
+    this.cancelTyping();
     this.topHud.classList.add('hidden');
     this.bottomDeck.classList.add('hidden');
     this.dossierModal.classList.add('hidden');
     this.intelModal.classList.add('hidden');
     this.rivalModal.classList.add('hidden');
+    this.lpWarningModal.classList.add('hidden');
+    this.newsFlashModal.classList.add('hidden');
     this.closeFundModal.classList.add('hidden');
     this.endOverlay.classList.remove('hidden');
 
@@ -744,6 +1433,30 @@ export class PitchRoomUI {
         stampClass = 'stamp-fail';
       }
 
+      // Compute running calls streak up to this revealed card
+      let runningStreak = 0;
+      for (let i = 0; i <= revealedCount; i++) {
+        const d = decisions[i];
+        if (d.investedCr > 0) {
+          if (d.effectiveMultiple >= 1) runningStreak++;
+          else runningStreak = 0;
+        }
+      }
+
+      const isComeback = metrics.comebackDealIds.includes(deal.id);
+      const isSpotted = metrics.spottedTwinWinnerIds.includes(deal.id);
+
+      const bonusPills: string[] = [];
+      if (isComeback) {
+        bonusPills.push(`<span class="bonus-stamp-pill stamp-comeback">🔄 COMEBACK</span>`);
+      }
+      if (isSpotted) {
+        bonusPills.push(`<span class="bonus-stamp-pill stamp-spotted">👁️ SPOTTED THE REAL ONE</span>`);
+      }
+      if (runningStreak >= 2 && investedCr > 0 && effectiveMultiple >= 1) {
+        bonusPills.push(`<span class="bonus-stamp-pill" style="color:#d69e2e;border-color:#d69e2e;">🔥 ${runningStreak} CALLS STREAK</span>`);
+      }
+
       this.endOverlay.innerHTML = `
         <div class="px-box reveal-card">
           <div class="newspaper-masthead">
@@ -754,6 +1467,7 @@ export class PitchRoomUI {
             <div class="reveal-meta">${deal.codeName} → <b>${deal.realName}</b></div>
             <div class="reveal-stamp ${stampClass}">${stampText}</div>
           </div>
+          ${bonusPills.length > 0 ? `<div class="bonus-stamps-row">${bonusPills.join('')}</div>` : ''}
           <div class="reveal-headline">${deal.headline}</div>
           <div class="reveal-tag">${deal.sectorIcon} ${deal.outcomeTag}</div>
           <div class="reveal-money">
@@ -788,8 +1502,9 @@ export class PitchRoomUI {
       return;
     }
 
-    // Final Portfolio Summary + Investor Archetype Badge + Share
+    // Final Portfolio Summary
     const arch = metrics.archetype;
+    const modeLabel = metrics.fundMode === 'full' ? 'FULL FUND' : 'QUICK FUND';
     const bestLabel = metrics.bestCall
       ? `${metrics.bestCall.deal.realName} (${metrics.bestCall.effectiveMultiple}x)`
       : 'None';
@@ -799,14 +1514,36 @@ export class PitchRoomUI {
     const missedLabel = metrics.oneThatGotAway
       ? `${metrics.oneThatGotAway.deal.realName} (${metrics.oneThatGotAway.deal.exitMultiple}x)`
       : 'None!';
+    const lpOverruleLabel =
+      metrics.lpOverruleCount > 0
+        ? `Overruled your LPs ${metrics.lpOverruleCount} ${metrics.lpOverruleCount === 1 ? 'time' : 'times'}. ${metrics.lpOverruleCount === 1 ? 'That bet' : 'Those bets'} returned ${(metrics.lpOverruleMoic ?? 0).toFixed(1)}x.`
+        : 'Overruled your LPs 0 times.';
+
+    const comebackSet = new Set(metrics.comebackDealIds);
+    const spottedSet = new Set(metrics.spottedTwinWinnerIds);
+
+    const specialStampsHtml = [
+      ...metrics.comebackDealIds.map((id) => {
+        const d = decisions.find((x) => x.deal.id === id);
+        return `<span class="bonus-stamp-pill stamp-comeback">🔄 COMEBACK: ${d?.deal.realName ?? id}</span>`;
+      }),
+      ...metrics.spottedTwinWinnerIds.map((id) => {
+        const d = decisions.find((x) => x.deal.id === id);
+        return `<span class="bonus-stamp-pill stamp-spotted">👁️ SPOTTED THE REAL ONE: ${d?.deal.realName ?? id}</span>`;
+      }),
+    ].join('');
 
     const dealRowsHtml = decisions
       .map((d) => {
+        const badges: string[] = [];
+        if (comebackSet.has(d.deal.id)) badges.push('🔄');
+        if (spottedSet.has(d.deal.id)) badges.push('👁️');
+        const badgeStr = badges.length > 0 ? ` ${badges.join('')}` : '';
         const status =
           d.investedCr === 0
             ? `Pass (${d.deal.exitMultiple}x)`
             : `₹${d.investedCr} → ₹${d.returnedCr.toFixed(1)} Cr (${d.effectiveMultiple}x)`;
-        return `<div class="lb-row"><span>${d.deal.countryFlag} <b>${d.deal.realName}</b></span><span>${status}</span></div>`;
+        return `<div class="lb-row"><span>${d.deal.countryFlag} <b>${d.deal.realName}</b>${badgeStr}</span><span>${status}</span></div>`;
       })
       .join('');
 
@@ -838,7 +1575,7 @@ export class PitchRoomUI {
       <div class="px-box" style="padding:10px;display:flex;flex-direction:column;gap:8px;">
         <div class="newspaper-masthead">
           <div class="newspaper-title">${safeFund}</div>
-          <div class="newspaper-sub">FINAL FUND REPORT • INR ${STARTING_FUND_CR} Cr FUND</div>
+          <div class="newspaper-sub">${modeLabel} • INR ${metrics.startingFundCr} Cr FUND</div>
         </div>
         <div class="archetype-badge" style="border-color:${arch.colour};">
           <div class="archetype-icon-box" style="background:${arch.colour};">${arch.icon}</div>
@@ -848,6 +1585,7 @@ export class PitchRoomUI {
             <div class="archetype-desc">${arch.description}</div>
           </div>
         </div>
+        ${specialStampsHtml ? `<div class="bonus-stamps-row">${specialStampsHtml}</div>` : ''}
         <div class="style-bars-box">
           <div style="font-size:9px;color:#d6c3a5;letter-spacing:0.4px;">TOP STYLE SCORES</div>
           ${topStyleBarsHtml}
@@ -875,6 +1613,10 @@ export class PitchRoomUI {
             <div class="metric-val">${metrics.hitRatePct}% (${metrics.profitableDealsCount}/${metrics.dealsInvestedCount})</div>
           </div>
           <div class="metric-tile">
+            <div>CALLS STREAK</div>
+            <div class="metric-val">🔥 ${metrics.bestCallsStreak} in a row</div>
+          </div>
+          <div class="metric-tile">
             <div>BEST CALL</div>
             <div class="metric-val" style="font-size:11px;">${bestLabel}</div>
           </div>
@@ -882,9 +1624,13 @@ export class PitchRoomUI {
             <div>WORST CALL</div>
             <div class="metric-val" style="font-size:11px;">${worstLabel}</div>
           </div>
-          <div class="metric-tile">
+          <div class="metric-tile" style="grid-column:1 / -1;">
             <div>ONE THAT GOT AWAY</div>
             <div class="metric-val" style="font-size:11px;">${missedLabel}</div>
+          </div>
+          <div class="metric-tile" style="grid-column:1 / -1;">
+            <div>LP RELATIONS</div>
+            <div class="metric-val" style="font-size:11px;">${lpOverruleLabel}</div>
           </div>
         </div>
 

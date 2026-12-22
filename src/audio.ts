@@ -314,6 +314,41 @@ class PitchRoomAudio {
     }
   }
 
+  public playPhoneBuzz(): void {
+    const rig = this.getCtxAndOut();
+    if (!rig) return;
+    const { ctx, out } = rig;
+    const t = ctx.currentTime;
+
+    // Two crisp smartphone vibration pulses
+    [0, 0.17].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(118, t + offset);
+      osc.frequency.linearRampToValueAtTime(104, t + offset + 0.11);
+      gain.gain.setValueAtTime(0.16, t + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.12);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(t + offset);
+      osc.stop(t + offset + 0.125);
+    });
+
+    // Subtle message alert ping
+    const ping = ctx.createOscillator();
+    const pg = ctx.createGain();
+    ping.type = 'triangle';
+    ping.frequency.setValueAtTime(740, t + 0.06);
+    ping.frequency.setValueAtTime(987.77, t + 0.13);
+    pg.gain.setValueAtTime(0.12, t + 0.06);
+    pg.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    ping.connect(pg);
+    pg.connect(out);
+    ping.start(t + 0.06);
+    ping.stop(t + 0.29);
+  }
+
   public playDoorKnock(): void {
     const rig = this.getCtxAndOut();
     if (!rig) return;

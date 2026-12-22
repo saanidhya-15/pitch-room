@@ -1,5 +1,8 @@
 import {
+  FundMode,
   InvestorArchetype,
+  NewsFlashItem,
+  NewsFlashPayload,
   PitchDecision,
   PortfolioMetrics,
   ResultTierId,
@@ -8,10 +11,17 @@ import {
   StyleId,
   StyleScore,
 } from './types';
+import { DEAL_EXTRAS } from './dealExtras';
 
-export const STARTING_FUND_CR = 500;
+export const QUICK_FUND_CR = 300;
+export const FULL_FUND_CR = 500;
+export const STARTING_FUND_CR = QUICK_FUND_CR;
 export const RIVAL_OFFER_BASE_CHANCE = 0.4;
 export const RIVAL_OFFER_GUARANTEE_AFTER_MISSES = 2;
+
+export function getFundSizeForMode(mode: FundMode): number {
+  return mode === 'full' ? FULL_FUND_CR : QUICK_FUND_CR;
+}
 
 export function round1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -64,8 +74,6 @@ export function maybeCreateRivalOffer(
   const originalStakePct = calculateStakePct(offerAmountCr, deal.preMoneyCr);
   const matchStakePct = calculateStakePct(offerAmountCr, rivalPreMoneyCr);
 
-  // Exact amount needed to keep original stake at rivalPreMoneyCr:
-  // topUp / (rivalPre + topUp) = orig / (origPre + orig) => topUp = orig * (rivalPre / origPre)
   const rawTopUp = offerAmountCr * (rivalPreMoneyCr / deal.preMoneyCr);
   const topUpAmountCr = Math.max(offerAmountCr + 0.5, round1(rawTopUp));
   const topUpExtraCr = round1(topUpAmountCr - offerAmountCr);
@@ -87,16 +95,166 @@ export function maybeCreateRivalOffer(
   };
 }
 
+function formatHeadline(codeName: string, suffix: string): string {
+  return suffix.startsWith(':') ? `${codeName}${suffix}` : `${codeName} ${suffix}`;
+}
+
 /**
- * Computes annualised portfolio IRR from the full INR 200 Cr fund cash flows:
- * - Year 0: -STARTING_FUND_CR (-200 Cr)
+ * Builds a "1 year later" Newspaper Flash covering the player's last 4 investments
+ * (plus possible comeback recovery headlines for earlier bad-patch winners).
+ * Enforces that a 0x company never gets a positive headline and shuts down plainly.
+ */
+export function buildNewspaperFlash(
+  allInvestedDecisions: PitchDecision[],
+  yearNumber: number,
+  currentFundValueCr: number,
+  passedDecisions: PitchDecision[] = [],
+  shownMissedDealIds: Set<string> = new Set(),
+  rng: () => number = Math.random,
+): NewsFlashPayload {
+  const recent4 = allInvestedDecisions.slice(-4);
+  const earlier = allInvestedDecisions.slice(0, -4);
+
+  // Vary headline count: sometimes 0 ("Quiet year. No news."), 1, 2, or all 4
+  const roll = rng();
+  let targetCount: number;
+  if (roll < 0.14) targetCount = 0;
+  else if (roll < 0.42) targetCount = 1;
+  else if (roll < 0.76) targetCount = 2;
+  else targetCount = Math.min(4, recent4.length);
+
+  const items: NewsFlashItem[] = [];
+  let runningValue = currentFundValueCr;
+
+  // Check if any earlier comeback winner had a bad headline and hasn't recovered yet
+  const pendingRecovery = earlier.find((d) => {
+    const extra = DEAL_EXTRAS[d.deal.id];
+    return (
+      d.hadBadHeadline &&
+      d.lastHeadlineSentiment === 'bad' &&
+      d.effectiveMultiple > 3 &&
+      Boolean(extra?.news.recovery)
+    );
+  });
+
+  if (targetCount > 0) {
+    // Shuffle indices of recent4 to pick which companies make the paper
+    const candidates = [...recent4];
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+
+    // Include pending recovery if we have room
+    const picked: { decision: PitchDecision; isRecovery: boolean }[] = [];
+    if (pendingRecovery) {
+      picked.push({ decision: pendingRecovery, isRecovery: true });
+    }
+    for (const d of candidates) {
+      if (picked.length >= targetCount) break;
+      picked.push({ decision: d, isRecovery: false });
+    }
+
+    for (const { decision, isRecovery } of picked) {
+      const extra = DEAL_EXTRAS[decision.deal.id];
+      const mult = decision.effectiveMultiple;
+
+      let sentiment: 'good' | 'bad' | 'recovery';
+      let suffix: string;
+      let deltaCr: number;
+
+      if (isRecovery && extra?.news.recovery) {
+        sentiment = 'recovery';
+        suffix = extra.news.recovery;
+        // Rebound adds back prior markdown + positive momentum
+        deltaCr = round1(decision.investedCr * Math.min(3.2, Math.max(1.2, mult * 0.25)));
+        decision.lastHeadlineSentiment = 'recovery';
+      } else if (mult === 0) {
+        // Strict invariant: 0x companies must NEVER have a positive headline and must state shutdown plainly
+        sentiment = 'bad';
+        suffix = extra?.news.bad && /shut|collaps|fold|bankrupt/i.test(extra.news.bad)
+          ? extra.news.bad
+          : 'shuts down';
+        deltaCr = round1(-decision.investedCr);
+        decision.hadBadHeadline = true;
+        decision.lastHeadlineSentiment = 'bad';
+      } else if (mult < 1) {
+        sentiment = 'bad';
+        suffix = extra?.news.bad ?? 'struggling badly';
+        deltaCr = round1(-decision.investedCr * (1 - mult));
+        decision.hadBadHeadline = true;
+        decision.lastHeadlineSentiment = 'bad';
+      } else {
+        // Winner (mult >= 1): if it's a real comeback company, 45% chance it shows its rough patch first
+        const canShowComebackPatch = Boolean(extra?.news.earlyBad) && !decision.hadBadHeadline && mult > 3;
+        if (canShowComebackPatch && rng() < 0.45) {
+          sentiment = 'bad';
+          suffix = extra!.news.earlyBad!;
+          deltaCr = round1(-decision.investedCr * 0.45);
+          decision.hadBadHeadline = true;
+          decision.lastHeadlineSentiment = 'bad';
+        } else {
+          sentiment = 'good';
+          suffix = extra?.news.good ?? 'raises big round';
+          deltaCr = round1(decision.investedCr * Math.min(2.8, Math.max(0.6, mult * 0.22)));
+          decision.lastHeadlineSentiment = 'good';
+        }
+      }
+
+      runningValue = round1(Math.max(0, runningValue + deltaCr));
+      items.push({
+        dealId: decision.deal.id,
+        codeName: decision.deal.codeName,
+        sector: decision.deal.sector,
+        headline: formatHeadline(decision.deal.codeName, suffix),
+        sentiment,
+        valueDeltaCr: deltaCr,
+      });
+    }
+  }
+
+  // In about half of flashes, add at most 1 "You passed" headline for a big (5x+) passed startup
+  const qualifyingMissed = passedDecisions.filter(
+    (d) =>
+      d.investedCr === 0 &&
+      d.deal.exitMultiple >= 5 &&
+      !shownMissedDealIds.has(d.deal.id),
+  );
+  if (qualifyingMissed.length > 0 && rng() < 0.5) {
+    const chosen =
+      qualifyingMissed[Math.floor(rng() * qualifyingMissed.length)];
+    shownMissedDealIds.add(chosen.deal.id);
+    const extra = DEAL_EXTRAS[chosen.deal.id];
+    const suffix = extra?.news.good ?? 'raises big round';
+    items.push({
+      dealId: chosen.deal.id,
+      codeName: chosen.deal.codeName,
+      sector: chosen.deal.sector,
+      headline: formatHeadline(chosen.deal.codeName, suffix),
+      sentiment: 'missed',
+      valueDeltaCr: 0,
+      isPassedMiss: true,
+    });
+  }
+
+  return {
+    yearNumber,
+    items,
+    fundValueBeforeCr: round1(currentFundValueCr),
+    fundValueAfterCr: round1(runningValue),
+  };
+}
+
+/**
+ * Computes annualised portfolio IRR from the full fund cash flows:
+ * - Year 0: -startingFundCr
  * - Year t = deal.yearsToExit: +returnedCr for each invested deal
- * - Year horizon = max(5, max exit year): +remainingFundCr (uninvested cash returns at 1x, dragging down IRR)
- * Solved with Newton-Raphson refined by bisection for guaranteed stability.
+ * - Year horizon = max(5, max exit year): +remainingFundCr (uninvested cash returns at 1x)
  */
 export function calculatePortfolioIrrPct(
   decisions: PitchDecision[],
   remainingFundCr: number,
+  startingFundCr: number = STARTING_FUND_CR,
 ): number {
   const investedDeals = decisions.filter((d) => d.investedCr > 0);
   const cashFlows: { year: number; amount: number }[] = [];
@@ -120,7 +278,7 @@ export function calculatePortfolioIrrPct(
   }
 
   const npv = (rate: number): number => {
-    let val = -STARTING_FUND_CR;
+    let val = -startingFundCr;
     for (const cf of cashFlows) {
       val += cf.amount / Math.pow(1 + rate, cf.year);
     }
@@ -135,8 +293,7 @@ export function calculatePortfolioIrrPct(
     return val;
   };
 
-  // Try Newton-Raphson from initial guess based on MOIC
-  const moic = totalInflow / STARTING_FUND_CR;
+  const moic = totalInflow / startingFundCr;
   let guess = Math.pow(Math.max(0.01, moic), 1 / maxYear) - 1;
   guess = Math.max(-0.9, Math.min(4.5, guess));
 
@@ -152,7 +309,6 @@ export function calculatePortfolioIrrPct(
     guess = next;
   }
 
-  // Fallback / guaranteed bisection over [-0.95, 5.0]
   let low = -0.95;
   let high = 5.0;
   if (npv(low) < 0) return -95;
@@ -266,10 +422,6 @@ function clampScore(v: number): number {
   return Math.max(0, Math.min(100, Math.round(v)));
 }
 
-/**
- * Maps a value onto 0..100 starting at `floor` and reaching 100 at `full`,
- * with an optional power exponent to prevent average play from maxing out.
- */
 function rampScore(
   value: number,
   floor: number,
@@ -299,11 +451,12 @@ export function getResultTier(moic: number): {
 }
 
 /**
- * Computes 0–100 scores for all 10 investor styles.
+ * Computes 0–100 scores for all 10 investor styles. All cheque rules are % of startingFundCr.
  */
 export function scoreInvestorStyles(
   decisions: PitchDecision[],
   hitRatePct: number,
+  startingFundCr: number = STARTING_FUND_CR,
 ): StyleScore[] {
   const invested = decisions.filter((d) => d.investedCr > 0);
   const totalInvestedCr = invested.reduce((s, d) => s + d.investedCr, 0);
@@ -315,7 +468,7 @@ export function scoreInvestorStyles(
     (max, d) => Math.max(max, d.investedCr),
     0,
   );
-  const largestChequePct = (largestChequeCr / STARTING_FUND_CR) * 100;
+  const largestChequePct = (largestChequeCr / startingFundCr) * 100;
   const allInScore = rampScore(largestChequePct, 12, 40, 1.05);
 
   // 2. The Spray and Pray: number of deals done (full score at 12+)
@@ -326,7 +479,7 @@ export function scoreInvestorStyles(
   if (dealsCount >= 4 && dealsCount <= 6) {
     let chequeFitSum = 0;
     for (const d of invested) {
-      const sharePct = (d.investedCr / STARTING_FUND_CR) * 100;
+      const sharePct = (d.investedCr / startingFundCr) * 100;
       if (sharePct >= 10 && sharePct <= 30) {
         chequeFitSum += 1;
       } else if (sharePct >= 8 && sharePct < 10) {
@@ -357,7 +510,7 @@ export function scoreInvestorStyles(
       ? rampScore((walkedAway / rivalChoices) * 100, 35, 100, 1.15)
       : 0;
 
-  // 6. The Founder Whisperer: % of pitches where Founder File was opened * hit rate
+  // 6. The Founder Whisperer
   const openedCount = decisions.filter((d) => d.openedFolder).length;
   const openRate = pitchesSeen > 0 ? openedCount / pitchesSeen : 0;
   const hitRate = hitRatePct / 100;
@@ -365,7 +518,7 @@ export function scoreInvestorStyles(
   const whispererScore =
     dealsCount > 0 ? rampScore(whispererProduct, 18, 70, 1.05) : 0;
 
-  // 7 & 8. Geography: Globetrotter (% outside India) & Home Turf (% in India)
+  // 7 & 8. Geography
   const indiaInvestedCr = invested
     .filter((d) => d.deal.countryCode === 'IN')
     .reduce((s, d) => s + d.investedCr, 0);
@@ -375,8 +528,6 @@ export function scoreInvestorStyles(
   const nonIndiaPct =
     totalInvestedCr > 0 ? (nonIndiaInvestedCr / totalInvestedCr) * 100 : 0;
 
-  // Deal pool is ~62% non-India / ~38% India, so Globetrotter ramps from a higher floor
-  // and 2-deal portfolios are lightly dampened so random pairs don't skew geographic styles.
   const geoDealWeight = dealsCount >= 3 ? 1 : dealsCount === 2 ? 0.75 : 0;
   const globetrotterScore = clampScore(
     rampScore(nonIndiaPct, 62, 92, 1.3) * geoDealWeight,
@@ -385,7 +536,7 @@ export function scoreInvestorStyles(
     rampScore(indiaPct, 38, 72, 1.15) * geoDealWeight,
   );
 
-  // 9. The Sector Specialist: % of capital in a single sector (full score at 60%+)
+  // 9. The Sector Specialist
   let maxSectorPct = 0;
   if (totalInvestedCr > 0 && dealsCount >= 2) {
     const sectorTotals = new Map<string, number>();
@@ -404,7 +555,7 @@ export function scoreInvestorStyles(
   const sectorScore =
     dealsCount >= 2 ? rampScore(maxSectorPct, 25, 60, 1.05) : 0;
 
-  // 10. The Picky One: % of pitches purely passed on (excludes rival walk-aways)
+  // 10. The Picky One
   const passedCount = decisions.filter(
     (d) => d.investedCr === 0 && d.rivalOutcome === 'none',
   ).length;
@@ -431,19 +582,15 @@ export function scoreInvestorStyles(
   }));
 }
 
-/**
- * Determines the two-part Investor Archetype (Result + Style).
- * Picks the highest-scoring style; if two or more top styles are within 5 points,
- * picks at random among them.
- */
 export function determineArchetype(
   decisions: PitchDecision[],
   moic: number,
   hitRatePct: number,
+  startingFundCr: number = STARTING_FUND_CR,
   rng: () => number = Math.random,
 ): InvestorArchetype {
   const result = getResultTier(moic);
-  const allStyles = scoreInvestorStyles(decisions, hitRatePct);
+  const allStyles = scoreInvestorStyles(decisions, hitRatePct, startingFundCr);
   const sorted = [...allStyles].sort((a, b) => b.score - a.score);
 
   const topScore = sorted[0].score;
@@ -473,6 +620,8 @@ export function determineArchetype(
 export function computePortfolioMetrics(
   decisions: PitchDecision[],
   remainingFundCr: number,
+  startingFundCr: number = STARTING_FUND_CR,
+  fundMode: FundMode = 'quick',
   rng: () => number = Math.random,
 ): PortfolioMetrics {
   const invested = decisions.filter((d) => d.investedCr > 0);
@@ -485,10 +634,9 @@ export function computePortfolioMetrics(
   const totalDealReturnsCr = round1(
     invested.reduce((s, d) => s + d.returnedCr, 0),
   );
-  // Uninvested cash comes back at 1x
   const totalReturnedCr = round1(totalDealReturnsCr + cleanRemaining);
-  const moic = round2(totalReturnedCr / STARTING_FUND_CR);
-  const irrPct = calculatePortfolioIrrPct(decisions, cleanRemaining);
+  const moic = round2(totalReturnedCr / startingFundCr);
+  const irrPct = calculatePortfolioIrrPct(decisions, cleanRemaining, startingFundCr);
 
   const profitableDealsCount = invested.filter(
     (d) => d.effectiveMultiple >= 1,
@@ -497,6 +645,44 @@ export function computePortfolioMetrics(
     invested.length > 0
       ? Math.round((profitableDealsCount / invested.length) * 100)
       : 0;
+
+  // Calls streak: longest consecutive run of good investments (>= 1x)
+  let bestCallsStreak = 0;
+  let currentStreak = 0;
+  for (const d of invested) {
+    if (d.effectiveMultiple >= 1) {
+      currentStreak++;
+      if (currentStreak > bestCallsStreak) bestCallsStreak = currentStreak;
+    } else {
+      currentStreak = 0;
+    }
+  }
+
+  // Comeback deals: had a bad headline during the run and still ended above 3x
+  const comebackDealIds = invested
+    .filter((d) => d.hadBadHeadline && d.effectiveMultiple > 3)
+    .map((d) => d.deal.id);
+
+  // Spotted the real one: twin pairs where player backed the winner and skipped the twin
+  const pairMap = new Map<string, { winner?: PitchDecision; twin?: PitchDecision }>();
+  for (const d of decisions) {
+    if (!d.deal.twinPairId) continue;
+    const entry = pairMap.get(d.deal.twinPairId) ?? {};
+    if (d.deal.isTwinWinner) entry.winner = d;
+    else entry.twin = d;
+    pairMap.set(d.deal.twinPairId, entry);
+  }
+  const spottedTwinWinnerIds: string[] = [];
+  for (const pair of pairMap.values()) {
+    if (
+      pair.winner &&
+      pair.twin &&
+      pair.winner.investedCr > 0 &&
+      pair.twin.investedCr === 0
+    ) {
+      spottedTwinWinnerIds.push(pair.winner.deal.id);
+    }
+  }
 
   let bestCall: PitchDecision | null = null;
   let worstCall: PitchDecision | null = null;
@@ -521,9 +707,21 @@ export function computePortfolioMetrics(
     }
   }
 
-  const archetype = determineArchetype(decisions, moic, hitRatePct, rng);
+  const lpOverruledDeals = invested.filter((d) => d.overruledLp);
+  const lpOverruleCount = lpOverruledDeals.length;
+  let lpOverruleMoic: number | null = null;
+  if (lpOverruleCount > 0) {
+    const overruleInvested = lpOverruledDeals.reduce((s, d) => s + d.investedCr, 0);
+    const overruleReturned = lpOverruledDeals.reduce((s, d) => s + d.returnedCr, 0);
+    lpOverruleMoic =
+      overruleInvested > 0 ? round1(overruleReturned / overruleInvested) : 0;
+  }
+
+  const archetype = determineArchetype(decisions, moic, hitRatePct, startingFundCr, rng);
 
   return {
+    startingFundCr,
+    fundMode,
     totalInvestedCr,
     totalDealReturnsCr,
     totalReturnedCr,
@@ -534,9 +732,14 @@ export function computePortfolioMetrics(
     dealsInvestedCount: invested.length,
     profitableDealsCount,
     pitchesSeenCount: decisions.length,
+    bestCallsStreak,
+    comebackDealIds,
+    spottedTwinWinnerIds,
     bestCall,
     worstCall,
     oneThatGotAway,
+    lpOverruleCount,
+    lpOverruleMoic,
     archetype,
   };
 }

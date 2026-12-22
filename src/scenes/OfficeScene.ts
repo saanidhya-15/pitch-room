@@ -1,9 +1,12 @@
 import Phaser from 'phaser';
 import { FounderProfile } from '../types';
 import {
+  ALL_FOUNDER_FRAMES,
   buildFounderAppearance,
   FounderAnimFrame,
+  MouthFrame,
   renderFounderCanvas,
+  resolveTalkingFrame,
 } from '../founderSprites';
 
 export interface OfficeSceneCallbacks {
@@ -25,14 +28,17 @@ interface TimeOfDayTheme {
 
 interface ActiveFounderRig {
   sprite: Phaser.GameObjects.Image;
+  baseX: number;
   baseY: number;
   appearanceId: string;
   currentFrame: FounderAnimFrame;
   nextBlinkAt: number;
+  blinkStartAt: number;
   blinkEndAt: number;
-  nextActionAt: number;
-  actionEndAt: number;
-  activeAction: 'nod' | 'gesture' | null;
+  nextShiftAt: number;
+  shiftX: number;
+  nextTalkPoseAt: number;
+  talkPose: 'talk' | 'nod' | 'gesture';
 }
 
 const TIME_THEMES: TimeOfDayTheme[] = [
@@ -53,6 +59,7 @@ export class OfficeScene extends Phaser.Scene {
 
   private callbacks?: OfficeSceneCallbacks;
   private founderRigs: ActiveFounderRig[] = [];
+  private activeTextureKeys: string[] = [];
   private folderSprite?: Phaser.GameObjects.Image;
   private folderBadge?: Phaser.GameObjects.Text;
   private phoneSprite?: Phaser.GameObjects.Image;
@@ -67,8 +74,9 @@ export class OfficeScene extends Phaser.Scene {
   private elapsedSec = 0;
   private phoneRinging = false;
   private folderEnabled = false;
-  private talkingBounce = false;
+  private isSpeaking = false;
   private activeSpeakerIdx = 0;
+  private activeMouthFrame: MouthFrame = 'closed';
 
   constructor() {
     super({ key: OfficeScene.KEY });
@@ -91,14 +99,17 @@ export class OfficeScene extends Phaser.Scene {
   public create(): void {
     this.elapsedSec = 0;
     this.founderRigs = [];
+    this.activeTextureKeys = [];
     this.steamParticles = [];
     this.phoneRinging = false;
     this.folderEnabled = false;
-    this.talkingBounce = false;
+    this.isSpeaking = false;
     this.activeSpeakerIdx = 0;
+    this.activeMouthFrame = 'closed';
 
     const W = 540;
     const H = 960;
+    this.cameras.main.setRoundPixels(true);
 
     // 1. Background office room
     const bg = this.add.image(W / 2, H / 2, 'bg_office');
@@ -177,7 +188,8 @@ export class OfficeScene extends Phaser.Scene {
       .setDepth(13)
       .setInteractive({ useHandCursor: true });
     this.folderSprite.setOrigin(0.5, 0.85);
-    this.folderSprite.on('pointerdown', () => {
+    this.folderSprite.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.event && pointer.event.target !== this.game.canvas) return;
       if (this.folderEnabled) {
         this.callbacks?.onFolderTap();
       }
@@ -186,11 +198,13 @@ export class OfficeScene extends Phaser.Scene {
     this.folderBadge = this.add
       .text(330, 616, 'PROFILES', {
         fontFamily: 'Silkscreen, monospace',
-        fontSize: '11px',
+        fontSize: '14px',
         fontStyle: 'bold',
-        color: '#231917',
-        backgroundColor: '#f6d57a',
-        padding: { x: 5, y: 2 },
+        color: '#fff9eb',
+        backgroundColor: 'rgba(16, 11, 14, 0.88)',
+        stroke: '#0b0709',
+        strokeThickness: 3,
+        padding: { x: 7, y: 3 },
       })
       .setOrigin(0.5)
       .setDepth(14)
@@ -218,7 +232,8 @@ export class OfficeScene extends Phaser.Scene {
       .setDepth(13)
       .setInteractive({ useHandCursor: true });
     this.phoneSprite.setOrigin(0.5, 0.85);
-    this.phoneSprite.on('pointerdown', () => {
+    this.phoneSprite.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.event && pointer.event.target !== this.game.canvas) return;
       if (this.phoneRinging) {
         this.callbacks?.onPhoneTap();
       }
@@ -261,12 +276,13 @@ export class OfficeScene extends Phaser.Scene {
     idx: number,
   ): string {
     const app = buildFounderAppearance(dealId, countryCode, founder, idx);
-    const frames: FounderAnimFrame[] = ['idle', 'blink', 'nod', 'gesture'];
-    for (const frame of frames) {
+    for (const frame of ALL_FOUNDER_FRAMES) {
       const key = `${app.id}_${frame}`;
       if (!this.textures.exists(key)) {
         const canvas = renderFounderCanvas(app, frame);
-        this.textures.addCanvas(key, canvas);
+        const tex = this.textures.addCanvas(key, canvas);
+        tex?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        this.activeTextureKeys.push(key);
       }
     }
     return app.id;
@@ -327,16 +343,40 @@ export class OfficeScene extends Phaser.Scene {
     }
   }
 
-  public setTalking(talking: boolean, speakerIdx = 0): void {
-    this.talkingBounce = talking;
-    this.activeSpeakerIdx = speakerIdx;
+  /**
+   * Drives live lip-sync for the active speaking founder only.
+   * Non-speaking founders keep their idle blink and subtle shift animations.
+   */
+  public setLipSync(speakerIdx: number, mouth: MouthFrame, speaking: boolean): void {
+    const wasSpeaking = this.isSpeaking;
+    const prevSpeaker = this.activeSpeakerIdx;
+    this.activeSpeakerIdx = Math.max(0, speakerIdx);
+    this.activeMouthFrame = speaking ? mouth : 'closed';
+    this.isSpeaking = speaking;
+
+    if (speaking && (!wasSpeaking || prevSpeaker !== this.activeSpeakerIdx)) {
+      const rig = this.founderRigs[this.activeSpeakerIdx % Math.max(1, this.founderRigs.length)];
+      if (rig) {
+        // Begin speaking with a natural head nod or hand gesture
+        rig.talkPose = Math.random() < 0.5 ? 'gesture' : 'nod';
+        rig.nextTalkPoseAt = this.elapsedSec + 0.55 + Math.random() * 0.45;
+      }
+    }
   }
 
   public clearFounders(): void {
+    this.isSpeaking = false;
+    this.activeMouthFrame = 'closed';
     for (const rig of this.founderRigs) {
       rig.sprite.destroy();
     }
     this.founderRigs = [];
+    for (const key of this.activeTextureKeys) {
+      if (this.textures.exists(key)) {
+        this.textures.remove(key);
+      }
+    }
+    this.activeTextureKeys = [];
   }
 
   public enterFounders(
@@ -361,45 +401,52 @@ export class OfficeScene extends Phaser.Scene {
     const count = founders.length;
     const targetXs =
       count >= 4
-        ? [122, 220, 320, 418]
+        ? [112, 216, 324, 428]
         : count === 3
-          ? [144, 270, 396]
+          ? [136, 270, 404]
           : count === 2
-            ? [194, 346]
+            ? [188, 352]
             : [270];
-    const targetScale = count >= 4 ? 0.88 : count === 3 ? 0.98 : 1.06;
-    const baseY = 586;
+    // 96x144 base resolution scaled with nearest-neighbour (2x exact integer for 1-2 founders)
+    const targetScale = count >= 4 ? 1.5 : count === 3 ? 1.7 : 2;
+    const baseY = 598;
 
     founders.forEach((f, idx) => {
+      const app = buildFounderAppearance(dealId, countryCode, f, idx);
       const appId = this.ensureFounderTextures(dealId, countryCode, f, idx);
+      const poseY = app.poseStyle === 'seated' ? baseY + 12 : baseY;
+      const targetX = targetXs[idx] ?? 270;
       const sprite = this.add
-        .image(105, baseY + 12, `${appId}_idle`)
+        .image(105, poseY + 10, `${appId}_idle`)
         .setOrigin(0.5, 1)
-        .setScale(targetScale * 0.72)
+        .setScale(targetScale * 0.78)
         .setAlpha(0)
         .setDepth(8 + idx);
 
       const rig: ActiveFounderRig = {
         sprite,
-        baseY,
+        baseX: targetX,
+        baseY: poseY,
         appearanceId: appId,
         currentFrame: 'idle',
         nextBlinkAt: this.elapsedSec + 1.2 + idx * 0.9 + Math.random() * 1.5,
+        blinkStartAt: 0,
         blinkEndAt: 0,
-        nextActionAt: this.elapsedSec + 1.8 + idx * 1.1 + Math.random() * 1.4,
-        actionEndAt: 0,
-        activeAction: null,
+        nextShiftAt: this.elapsedSec + 2.5 + idx * 1.3 + Math.random() * 2.0,
+        shiftX: 0,
+        nextTalkPoseAt: 0,
+        talkPose: 'talk',
       };
       this.founderRigs.push(rig);
 
       this.tweens.add({
         targets: sprite,
-        x: targetXs[idx] ?? 270,
-        y: baseY,
+        x: targetX,
+        y: poseY,
         scale: targetScale,
         alpha: 1,
-        delay: idx * 140,
-        duration: 460,
+        delay: idx * 90,
+        duration: 320,
         ease: 'Back.easeOut',
         onComplete: () => {
           if (idx === count - 1) {
@@ -411,9 +458,10 @@ export class OfficeScene extends Phaser.Scene {
   }
 
   public playInvestReaction(onDone?: () => void): void {
-    this.talkingBounce = false;
+    this.isSpeaking = false;
+    this.activeMouthFrame = 'closed';
     this.founderRigs.forEach((rig) => {
-      this.setRigFrame(rig, 'gesture');
+      this.setRigFrame(rig, 'celebrate');
       this.tweens.add({
         targets: rig.sprite,
         y: rig.baseY - 18,
@@ -442,7 +490,8 @@ export class OfficeScene extends Phaser.Scene {
   }
 
   public playPassReaction(onDone?: () => void): void {
-    this.talkingBounce = false;
+    this.isSpeaking = false;
+    this.activeMouthFrame = 'closed';
     this.founderRigs.forEach((rig) => {
       this.setRigFrame(rig, 'idle');
       rig.sprite.setTint(0xb5a8a0);
@@ -481,7 +530,7 @@ export class OfficeScene extends Phaser.Scene {
       this.tweens.add({
         targets: rig.sprite,
         x: 98,
-        scale: 0.65,
+        scale: 1.35,
         alpha: 0,
         delay: idx * 70,
         duration: 360,
@@ -551,46 +600,52 @@ export class OfficeScene extends Phaser.Scene {
       sp.rect.alpha = (1 - cycle) * 0.45;
     }
 
-    // Idle animation (blink, nod, gesture) & subtle breathing/talking bounce on founders
-    for (let i = 0; i < this.founderRigs.length; i++) {
+    // Update each founder: ONLY the active speaker lip-syncs + nods/gestures; others stay idle
+    const count = this.founderRigs.length;
+    for (let i = 0; i < count; i++) {
       const rig = this.founderRigs[i];
       if (!rig || !rig.sprite.active) continue;
       if (this.tweens.isTweening(rig.sprite)) continue;
 
-      const isActiveSpeaker = this.talkingBounce && i === this.activeSpeakerIdx % this.founderRigs.length;
-      const freq = isActiveSpeaker ? 9 : 2.2;
-      const amp = isActiveSpeaker ? 3.2 : 1.5;
-      rig.sprite.y = rig.baseY + Math.sin(this.elapsedSec * freq + i * 1.3) * amp;
+      const isActiveSpeaker =
+        this.isSpeaking && i === this.activeSpeakerIdx % count;
 
-      // Determine desired idle/talking animation frame
-      let desired: FounderAnimFrame = 'idle';
+      if (isActiveSpeaker) {
+        // Cycle subtle talking pose (head nod / hand gesture / upright talk) while speaking
+        if (this.elapsedSec >= rig.nextTalkPoseAt) {
+          const r = Math.random();
+          rig.talkPose = r < 0.38 ? 'nod' : r < 0.76 ? 'gesture' : 'talk';
+          rig.nextTalkPoseAt = this.elapsedSec + 0.55 + Math.random() * 0.5;
+        }
+        const talkBounce = this.activeMouthFrame !== 'closed' && Math.floor(this.elapsedSec * 8) % 2 === 0 ? -1 : 0;
+        rig.sprite.x = Math.round(rig.baseX);
+        rig.sprite.y = Math.round(rig.baseY) + talkBounce;
 
-      // Periodic blink
-      if (this.elapsedSec >= rig.nextBlinkAt) {
-        rig.blinkEndAt = this.elapsedSec + 0.14;
-        rig.nextBlinkAt = this.elapsedSec + 2.4 + Math.random() * 2.2;
+        const desired = resolveTalkingFrame(rig.talkPose, this.activeMouthFrame);
+        this.setRigFrame(rig, desired);
+        continue;
       }
 
-      // Periodic nod or gesture
-      if (this.elapsedSec >= rig.nextActionAt) {
-        rig.activeAction = isActiveSpeaker
-          ? 'gesture'
-          : Math.random() < 0.55
-            ? 'nod'
-            : 'gesture';
-        rig.actionEndAt =
-          this.elapsedSec + (rig.activeAction === 'nod' ? 0.42 : 0.68);
-        rig.nextActionAt =
-          this.elapsedSec + (isActiveSpeaker ? 1.4 : 3.2) + Math.random() * 2.4;
+      // Non-speaking / idle founders: calm breathing, periodic blink, and small subtle shift
+      if (this.elapsedSec >= rig.nextShiftAt) {
+        rig.shiftX = rig.shiftX === 0 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+        rig.nextShiftAt = this.elapsedSec + 2.8 + Math.random() * 2.6;
+      }
+      rig.sprite.x = Math.round(rig.baseX) + rig.shiftX;
+      rig.sprite.y = Math.round(rig.baseY);
+
+      const breathPhase = Math.floor(this.elapsedSec * 1.3 + i * 0.7) % 2;
+      let desired: FounderAnimFrame = breathPhase === 0 ? 'idle' : 'idle_2';
+
+      if (this.elapsedSec >= rig.nextBlinkAt) {
+        rig.blinkStartAt = this.elapsedSec;
+        rig.blinkEndAt = this.elapsedSec + 0.22;
+        rig.nextBlinkAt = this.elapsedSec + 2.4 + Math.random() * 2.4;
       }
 
       if (this.elapsedSec < rig.blinkEndAt) {
-        desired = 'blink';
-      } else if (rig.activeAction && this.elapsedSec < rig.actionEndAt) {
-        desired = rig.activeAction;
-      } else {
-        rig.activeAction = null;
-        desired = 'idle';
+        const p = (this.elapsedSec - rig.blinkStartAt) / Math.max(0.01, rig.blinkEndAt - rig.blinkStartAt);
+        desired = p > 0.25 && p < 0.75 ? 'blink_2' : 'blink_1';
       }
 
       this.setRigFrame(rig, desired);

@@ -1,6 +1,10 @@
 import { StartupDeal } from './types';
 
-export interface RawStartupDeal extends Omit<StartupDeal, 'exitMultiple'> {
+export interface RawStartupDeal
+  extends Omit<
+    StartupDeal,
+    'exitMultiple' | 'oneLiner' | 'businessModel' | 'deepDive' | 'problemLine' | 'marketLine'
+  > {
   grossExitMultiple: number;
 }
 

@@ -1,5 +1,7 @@
 export type FounderGender = 'male' | 'female';
 
+export type FundMode = 'quick' | 'full';
+
 export type OutfitStyle =
   | 'hoodie'
   | 'blazer'
@@ -24,12 +26,14 @@ export interface FounderAppearance {
   gender: FounderGender;
   ageGroup: 'young' | 'mid' | 'senior';
   skinIndex: number;
+  eyeColorIndex: number;
   hairStyle: number;
   hairColorIndex: number;
   outfit: OutfitStyle;
   outfitColorIndex: number;
   accessory: AccessoryStyle;
   facialHair: 'none' | 'stubble' | 'beard' | 'mustache';
+  poseStyle: 'standing' | 'seated';
 }
 
 export interface FounderProfile {
@@ -56,6 +60,15 @@ export interface DeskEvent {
   body: string;
 }
 
+export interface DeepDiveData {
+  /** <= 30 words: how the product actually works, step by step */
+  solution: string;
+  /** <= 30 words: why it is hard for a competitor to copy */
+  moat: string;
+  /** <= 30 words: what the founders understood about the market that others missed */
+  insight: string;
+}
+
 export interface StartupDeal {
   id: string;
   codeName: string;
@@ -71,13 +84,27 @@ export interface StartupDeal {
   preMoneyCr: number;
   minChequeCr: number;
   founders: FounderProfile[];
-  /** Strictly 3 short speech bubbles (<= 15 words each): [Problem, Solution, Market] */
+  /** Strictly 3 short speech bubbles: [Problem, Solution, Market] */
   pitchLines: [string, string, string];
+  /** Opening 1-line summary of what they're building (<= 20 words) */
+  oneLiner: string;
+  /** Concise revenue model shown on fact chips */
+  businessModel: string;
+  /** Optional free Deep Dive explanation (Solution, Moat, Founder insight) */
+  deepDive: DeepDiveData;
+  /** Problem bubble (<= 15 words) */
+  problemLine: string;
+  /** Market + tailwind bubble (<= 15 words) */
+  marketLine: string;
   exitMultiple: number;
   yearsToExit: number;
   headline: string;
   outcomeTag: string;
   deskEvent?: DeskEvent;
+  /** Twin pair metadata for "Beat the System" Déjà vu moments */
+  twinPairId?: string;
+  isTwinWinner?: boolean;
+  isDejaVu?: boolean;
 }
 
 export type RivalOutcome =
@@ -100,6 +127,29 @@ export interface RivalOffer {
   founderPickedYou: boolean;
 }
 
+export interface NewsFlashItem {
+  dealId: string;
+  codeName: string;
+  sector: string;
+  headline: string;
+  sentiment: 'good' | 'bad' | 'recovery' | 'missed';
+  valueDeltaCr: number;
+  isPassedMiss?: boolean;
+}
+
+export interface LpSectorWarning {
+  dealId: string;
+  codeName: string;
+  sector: string;
+}
+
+export interface NewsFlashPayload {
+  yearNumber: number;
+  items: NewsFlashItem[];
+  fundValueBeforeCr: number;
+  fundValueAfterCr: number;
+}
+
 export interface PitchDecision {
   deal: StartupDeal;
   investedCr: number;
@@ -109,6 +159,12 @@ export interface PitchDecision {
   returnedCr: number;
   openedFolder: boolean;
   rivalOutcome: RivalOutcome;
+  /** True if this company received a negative headline in a Newspaper Flash */
+  hadBadHeadline: boolean;
+  /** Tracks last newspaper flash sentiment so final headline matches outcome */
+  lastHeadlineSentiment?: 'good' | 'bad' | 'recovery';
+  /** True if the player overruled an LP sector warning to complete this investment */
+  overruledLp: boolean;
 }
 
 export type ResultTierId =
@@ -155,6 +211,8 @@ export interface InvestorArchetype {
 }
 
 export interface PortfolioMetrics {
+  startingFundCr: number;
+  fundMode: FundMode;
   totalInvestedCr: number;
   totalDealReturnsCr: number;
   totalReturnedCr: number;
@@ -165,9 +223,14 @@ export interface PortfolioMetrics {
   dealsInvestedCount: number;
   profitableDealsCount: number;
   pitchesSeenCount: number;
+  bestCallsStreak: number;
+  comebackDealIds: string[];
+  spottedTwinWinnerIds: string[];
   bestCall: PitchDecision | null;
   worstCall: PitchDecision | null;
   oneThatGotAway: PitchDecision | null;
+  lpOverruleCount: number;
+  lpOverruleMoic: number | null;
   archetype: InvestorArchetype;
 }
 
@@ -177,21 +240,27 @@ export interface LeaderboardEntry {
   moic: number;
   rating: string;
   date: string;
+  mode?: FundMode;
 }
 
-export type GameScreen = 'title' | 'fund_name' | 'playing' | 'gameover';
+export type GameScreen = 'title' | 'playing' | 'gameover';
 
 export type PitchPhase =
   | 'entering'
   | 'pitching'
-  | 'deciding'
+  | 'lp_warning'
+  | 'cheque'
   | 'rival_offer'
+  | 'news_flash'
   | 'reacting';
 
 export interface GameHandle {
   state: {
     screen: GameScreen;
     fundName: string;
+    fundMode: FundMode;
+    startingFundCr: number;
+    estimatedFundValueCr: number;
     score: number;
     lives: number;
     pitchIndex: number;
@@ -203,7 +272,7 @@ export interface GameHandle {
   sim(seconds: number): void;
   pause(): void;
   resume(): void;
-  startRun?(fundName?: string): void;
+  startRun?(fundName?: string, mode?: FundMode): void;
   quickFinishForTest?(): void;
 }
 
