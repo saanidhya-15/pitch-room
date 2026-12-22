@@ -243,6 +243,37 @@ export interface LeaderboardEntry {
   mode?: FundMode;
 }
 
+export interface GlobalLeaderboardEntry {
+  id: string;
+  fundName: string;
+  irr: number;
+  moic: number;
+  archetype: string;
+  mode: FundMode;
+  dealsCount: number;
+  date: string;
+}
+
+export interface GlobalLeaderboardResponse {
+  entries: GlobalLeaderboardEntry[];
+  total: number;
+}
+
+export interface SubmitGlobalRunPayload {
+  fundName: string;
+  irr: number;
+  moic: number;
+  archetype: string;
+  mode: FundMode;
+  dealsCount: number;
+  date: string;
+}
+
+export interface SubmitGlobalRunResponse {
+  rank: number;
+  total: number;
+}
+
 export type GameScreen = 'title' | 'playing' | 'gameover';
 
 export type PitchPhase =

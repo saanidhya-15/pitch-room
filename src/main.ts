@@ -24,6 +24,10 @@ import {
   saveLeaderboardEntry,
 } from './storage';
 import {
+  fetchGlobalLeaderboard,
+  submitGlobalRun,
+} from './leaderboardApi';
+import {
   FundMode,
   GameScreen,
   LeaderboardEntry,
@@ -34,6 +38,7 @@ import {
   RivalOffer,
   RivalOutcome,
   StartupDeal,
+  SubmitGlobalRunResponse,
 } from './types';
 
 const FORCED_DEPLOYMENT_PASS_LIMIT = 5;
@@ -65,6 +70,8 @@ class PitchRoomController {
   private revealedCount = 0;
   private lastMetrics: PortfolioMetrics | null = null;
   private leaderboard: LeaderboardEntry[] = [];
+  private globalRankResult: SubmitGlobalRunResponse | null = null;
+  private runSequence = 0;
 
   // First-run contextual 1-line tips (shown once per player's very first run)
   private firstRunActive = false;
@@ -83,8 +90,9 @@ class PitchRoomController {
     this.ui = new PitchRoomUI({
       onStartFromTitle: (name, mode) => this.startNewRun(name, mode),
       onOpenHomeLeaderboard: () => {
-        this.ui.openHomeLeaderboardModal(this.leaderboard);
+        this.ui.openHomeLeaderboardModal(this.leaderboard, this.fundMode);
       },
+      onFetchGlobalLeaderboard: (mode) => fetchGlobalLeaderboard(mode),
       onHearPitch: () => this.handleHearPitch(),
       onOpenFolder: () => this.handleOpenFolder(),
       onPassDeal: () => this.handlePassDeal(),
@@ -275,6 +283,8 @@ class PitchRoomController {
     this.pendingRivalOffer = null;
     this.revealedCount = 0;
     this.lastMetrics = null;
+    this.globalRankResult = null;
+    this.runSequence++;
     this.screen = 'playing';
 
     this.firstRunActive = isFirstRunActive();
@@ -639,6 +649,7 @@ class PitchRoomController {
   private finishRun(): void {
     this.screen = 'gameover';
     this.revealedCount = 0;
+    this.globalRankResult = null;
     if (this.firstRunActive) {
       markFirstRunCompleted();
       this.firstRunActive = false;
@@ -659,7 +670,32 @@ class PitchRoomController {
       this.lastMetrics,
       this.leaderboard,
       this.fundName,
+      this.globalRankResult,
     );
+    void this.submitRunToGlobal(this.lastMetrics, this.runSequence);
+  }
+
+  private async submitRunToGlobal(
+    metrics: PortfolioMetrics,
+    seq: number,
+  ): Promise<void> {
+    if (metrics.dealsInvestedCount <= 0) return;
+    const now = new Date();
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const result = await submitGlobalRun({
+      fundName: this.fundName,
+      irr: metrics.irrPct,
+      moic: metrics.moic,
+      archetype: metrics.archetype.title,
+      mode: this.fundMode,
+      dealsCount: metrics.dealsInvestedCount,
+      date,
+    });
+    if (seq !== this.runSequence || this.screen !== 'gameover' || !result) {
+      return;
+    }
+    this.globalRankResult = result;
+    this.ui.updateEndScreenGlobalRank(result);
   }
 
   private playCardRevealEffects(): void {
@@ -689,6 +725,7 @@ class PitchRoomController {
       this.lastMetrics,
       this.leaderboard,
       this.fundName,
+      this.globalRankResult,
     );
   }
 
@@ -702,6 +739,7 @@ class PitchRoomController {
       this.lastMetrics,
       this.leaderboard,
       this.fundName,
+      this.globalRankResult,
     );
   }
 

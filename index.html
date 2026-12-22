@@ -915,6 +915,10 @@
       padding: 12px;
     }
 
+    #leaderboard-modal {
+      z-index: 50;
+    }
+
     .modal-card {
       width: 100%;
       max-height: 92%;
@@ -1369,10 +1373,126 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 5px;
+      padding: 5px 6px;
       border-bottom: 1px dashed #b5a488;
       font-size: 10px;
       gap: 6px;
+    }
+
+    .lb-tabs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .lb-tab-btn {
+      font-family: 'Silkscreen', monospace;
+      font-weight: 700;
+      font-size: 11px;
+      min-height: 44px;
+      padding: 6px 8px;
+      border: 3px solid #8a7558;
+      background: var(--panel-paper);
+      color: var(--ink-dark);
+      cursor: pointer;
+    }
+
+    .lb-tab-btn.active {
+      border-color: var(--border-px);
+      background: #231917;
+      color: #ffe08a;
+      box-shadow: inset 0 0 0 2px var(--accent-gold);
+    }
+
+    .lb-mode-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .lb-mode-btn {
+      font-family: 'Silkscreen', monospace;
+      font-weight: 700;
+      font-size: 10px;
+      min-height: 36px;
+      padding: 4px 6px;
+      border: 2px solid #8a7558;
+      background: var(--panel-paper);
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .lb-mode-btn.active {
+      border-color: var(--accent-teal);
+      background: #1f4d52;
+      color: #fff9eb;
+    }
+
+    .lb-status-banner {
+      padding: 6px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+      background: var(--panel-paper);
+      border: 2px solid #8a7558;
+      color: var(--ink-muted);
+    }
+
+    .lb-status-banner.unavailable {
+      background: #fff5f5;
+      border-color: #c53030;
+      color: #9b2220;
+    }
+
+    .lb-global-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 6px;
+      border-bottom: 1px dashed #b5a488;
+      font-size: 10px;
+    }
+
+    .lb-global-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lb-global-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-global-metrics {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .lb-archetype-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 2px 6px;
+      font-size: 9px;
+      font-weight: 700;
+      background: #231917;
+      color: #ffe08a;
+      border: 1px solid #8a7558;
+      letter-spacing: 0.2px;
+    }
+
+    .global-rank-banner {
+      padding: 8px 10px;
+      background: #1f4d52;
+      color: #fff9eb;
+      border: 3px solid #4db6ac;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
 
     .modal-card,
@@ -1646,6 +1766,15 @@
             <span>LEADERBOARD (BY IRR)</span>
             <button id="btn-close-leaderboard" class="px-btn px-btn-red" style="min-height:44px;padding:6px 12px;font-size:11px;" type="button">CLOSE</button>
           </div>
+          <div class="lb-tabs-row" role="tablist" aria-label="Leaderboard scope">
+            <button id="btn-lb-tab-global" class="lb-tab-btn active" type="button" role="tab" aria-selected="true">Global</button>
+            <button id="btn-lb-tab-local" class="lb-tab-btn" type="button" role="tab" aria-selected="false">My runs</button>
+          </div>
+          <div id="lb-mode-row" class="lb-mode-row" role="tablist" aria-label="Fund mode filter">
+            <button id="btn-lb-mode-quick" class="lb-mode-btn active" type="button" data-mode="quick">Quick Fund ($35M)</button>
+            <button id="btn-lb-mode-full" class="lb-mode-btn" type="button" data-mode="full">Full Fund ($60M)</button>
+          </div>
+          <div id="lb-status-banner" class="lb-status-banner hidden" role="status"></div>
           <div id="home-lb-list"></div>
         </div>
       </div>

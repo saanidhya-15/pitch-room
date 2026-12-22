@@ -1,5 +1,6 @@
 import {
   FundMode,
+  GlobalLeaderboardResponse,
   LeaderboardEntry,
   LpSectorWarning,
   NewsFlashPayload,
@@ -8,6 +9,7 @@ import {
   PortfolioMetrics,
   RivalOffer,
   StartupDeal,
+  SubmitGlobalRunResponse,
 } from './types';
 import { gameAudio } from './audio';
 import {
@@ -40,6 +42,7 @@ const COUNTRY_NAMES: Record<string, string> = {
 export interface UIHandlers {
   onStartFromTitle: (fundName: string, mode: FundMode) => void;
   onOpenHomeLeaderboard: () => void;
+  onFetchGlobalLeaderboard: (mode: FundMode) => Promise<GlobalLeaderboardResponse | null>;
   onHearPitch: () => void;
   onOpenFolder: () => void;
   onPassDeal: () => void;
@@ -72,6 +75,12 @@ export class PitchRoomUI {
   private btnHomeLeaderboard = document.getElementById('btn-home-leaderboard') as HTMLButtonElement;
 
   private leaderboardModal = document.getElementById('leaderboard-modal')!;
+  private btnLbTabGlobal = document.getElementById('btn-lb-tab-global') as HTMLButtonElement;
+  private btnLbTabLocal = document.getElementById('btn-lb-tab-local') as HTMLButtonElement;
+  private lbModeRow = document.getElementById('lb-mode-row')!;
+  private btnLbModeQuick = document.getElementById('btn-lb-mode-quick') as HTMLButtonElement;
+  private btnLbModeFull = document.getElementById('btn-lb-mode-full') as HTMLButtonElement;
+  private lbStatusBanner = document.getElementById('lb-status-banner')!;
   private homeLbList = document.getElementById('home-lb-list')!;
   private btnCloseLeaderboard = document.getElementById('btn-close-leaderboard') as HTMLButtonElement;
 
@@ -169,6 +178,10 @@ export class PitchRoomUI {
 
   // UI state
   private selectedMode: FundMode = 'quick';
+  private lbActiveTab: 'global' | 'local' = 'global';
+  private lbGlobalMode: FundMode = 'quick';
+  private localLeaderboardCache: LeaderboardEntry[] = [];
+  private globalLbRequestId = 0;
   private activeDeskEvent: { title: string; body: string } | null = null;
   private scoreSavedThisRun = false;
   private activeDeal: StartupDeal | null = null;
@@ -258,6 +271,34 @@ export class PitchRoomUI {
     this.btnCloseLeaderboard.addEventListener('click', () => {
       gameAudio.playClick();
       this.leaderboardModal.classList.add('hidden');
+    });
+
+    this.btnLbTabGlobal.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.switchLeaderboardTab('global');
+    });
+
+    this.btnLbTabLocal.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.switchLeaderboardTab('local');
+    });
+
+    this.btnLbModeQuick.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.lbGlobalMode = 'quick';
+      this.syncLeaderboardControls();
+      if (this.lbActiveTab === 'global') {
+        void this.loadAndRenderGlobalLeaderboard('quick');
+      }
+    });
+
+    this.btnLbModeFull.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.lbGlobalMode = 'full';
+      this.syncLeaderboardControls();
+      if (this.lbActiveTab === 'global') {
+        void this.loadAndRenderGlobalLeaderboard('full');
+      }
     });
 
     this.btnMute.addEventListener('click', () => {
@@ -658,22 +699,108 @@ export class PitchRoomUI {
     this.closeFundModal.classList.add('hidden');
   }
 
-  public openHomeLeaderboardModal(leaderboard: LeaderboardEntry[]): void {
-    if (leaderboard.length === 0) {
-      this.homeLbList.innerHTML = `<div class="news-quiet">No runs saved yet. Finish a fund to post the first score!</div>`;
-    } else {
-      this.homeLbList.innerHTML = leaderboard
-        .map(
-          (e, i) => `
-            <div class="lb-row">
-              <span>#${i + 1} <b>${this.escapeHtml(e.name)}</b></span>
-              <span><b>${e.irrPct.toFixed(1)}%</b> • ${e.moic.toFixed(2)}x</span>
-            </div>
-          `,
-        )
-        .join('');
-    }
+  public openHomeLeaderboardModal(
+    leaderboard: LeaderboardEntry[],
+    defaultMode: FundMode = this.selectedMode,
+  ): void {
+    this.localLeaderboardCache = leaderboard;
+    this.lbGlobalMode = defaultMode;
     this.leaderboardModal.classList.remove('hidden');
+    this.switchLeaderboardTab('global');
+  }
+
+  private syncLeaderboardControls(): void {
+    const isGlobal = this.lbActiveTab === 'global';
+    this.btnLbTabGlobal.classList.toggle('active', isGlobal);
+    this.btnLbTabGlobal.setAttribute('aria-selected', String(isGlobal));
+    this.btnLbTabLocal.classList.toggle('active', !isGlobal);
+    this.btnLbTabLocal.setAttribute('aria-selected', String(!isGlobal));
+    this.lbModeRow.classList.toggle('hidden', !isGlobal);
+    this.btnLbModeQuick.classList.toggle('active', this.lbGlobalMode === 'quick');
+    this.btnLbModeFull.classList.toggle('active', this.lbGlobalMode === 'full');
+  }
+
+  private switchLeaderboardTab(tab: 'global' | 'local'): void {
+    this.lbActiveTab = tab;
+    this.syncLeaderboardControls();
+    if (tab === 'local') {
+      this.lbStatusBanner.classList.add('hidden');
+      this.lbStatusBanner.classList.remove('unavailable');
+      this.renderLocalLeaderboardList();
+      return;
+    }
+    void this.loadAndRenderGlobalLeaderboard(this.lbGlobalMode);
+  }
+
+  private renderLocalLeaderboardList(): void {
+    const list = this.localLeaderboardCache;
+    if (list.length === 0) {
+      this.homeLbList.innerHTML = `<div class="news-quiet">No runs saved yet. Finish a fund to post your first score!</div>`;
+      return;
+    }
+    this.homeLbList.innerHTML = list
+      .map((e, i) => {
+        const modeTag = e.mode === 'full' ? '$60M' : e.mode === 'quick' ? '$35M' : '';
+        const badgeText = e.rating ? this.escapeHtml(e.rating) : '';
+        return `
+          <div class="lb-global-row">
+            <div class="lb-global-top">
+              <span class="lb-global-name">#${i + 1} <b>${this.escapeHtml(e.name)}</b>${modeTag ? ` <span style="opacity:0.75;">(${modeTag})</span>` : ''}</span>
+              <span class="lb-global-metrics"><b>${e.irrPct.toFixed(1)}%</b> • ${e.moic.toFixed(2)}x</span>
+            </div>
+            ${badgeText ? `<span class="lb-archetype-badge">${badgeText}</span>` : ''}
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  private async loadAndRenderGlobalLeaderboard(mode: FundMode): Promise<void> {
+    const reqId = ++this.globalLbRequestId;
+    const modeLabel = mode === 'full' ? 'Full Fund ($60M)' : 'Quick Fund ($35M)';
+
+    this.lbStatusBanner.textContent = `Loading ${modeLabel} leaderboard...`;
+    this.lbStatusBanner.classList.remove('hidden', 'unavailable');
+    this.homeLbList.innerHTML = `<div class="news-quiet">Fetching global rankings...</div>`;
+
+    const data = await this.handlers.onFetchGlobalLeaderboard(mode);
+    if (reqId !== this.globalLbRequestId || this.leaderboardModal.classList.contains('hidden')) {
+      return;
+    }
+
+    if (!data) {
+      // Server unreachable (e.g. offline or preview): fall back to "My runs" only
+      this.lbActiveTab = 'local';
+      this.syncLeaderboardControls();
+      this.lbStatusBanner.textContent = 'Global leaderboard unavailable right now';
+      this.lbStatusBanner.classList.remove('hidden');
+      this.lbStatusBanner.classList.add('unavailable');
+      this.renderLocalLeaderboardList();
+      return;
+    }
+
+    if (data.entries.length === 0) {
+      this.lbStatusBanner.textContent = `${modeLabel} • 0 funds ranked`;
+      this.lbStatusBanner.classList.remove('hidden', 'unavailable');
+      this.homeLbList.innerHTML = `<div class="news-quiet">No global runs yet for ${modeLabel}. Finish a run to claim #1!</div>`;
+      return;
+    }
+
+    this.lbStatusBanner.textContent = `${modeLabel} • Top ${data.entries.length} of ${data.total.toLocaleString('en-US')} funds`;
+    this.lbStatusBanner.classList.remove('hidden', 'unavailable');
+    this.homeLbList.innerHTML = data.entries
+      .map(
+        (e, i) => `
+          <div class="lb-global-row">
+            <div class="lb-global-top">
+              <span class="lb-global-name">#${i + 1} <b>${this.escapeHtml(e.fundName)}</b></span>
+              <span class="lb-global-metrics"><b>${e.irr.toFixed(1)}%</b> • ${e.moic.toFixed(2)}x</span>
+            </div>
+            <span class="lb-archetype-badge">${this.escapeHtml(e.archetype)}</span>
+          </div>
+        `,
+      )
+      .join('');
   }
 
   public showGameplay(): void {
@@ -1425,12 +1552,25 @@ export class PitchRoomUI {
     this.newsFlashModal.classList.remove('hidden');
   }
 
+  public updateEndScreenGlobalRank(result: SubmitGlobalRunResponse | null): void {
+    const banner = document.getElementById('global-rank-banner');
+    if (!banner) return;
+    if (!result) {
+      banner.classList.add('hidden');
+      banner.textContent = '';
+      return;
+    }
+    banner.textContent = `🏆 You're #${result.rank.toLocaleString('en-US')} of ${result.total.toLocaleString('en-US')} funds`;
+    banner.classList.remove('hidden');
+  }
+
   public renderNewspaperReveal(
     decisions: PitchDecision[],
     revealedCount: number,
     metrics: PortfolioMetrics,
     leaderboard: LeaderboardEntry[],
     fundName: string,
+    globalRank: SubmitGlobalRunResponse | null = null,
   ): void {
     this.cancelTyping();
     this.topHud.classList.add('hidden');
@@ -1609,12 +1749,17 @@ export class PitchRoomUI {
       )
       .join('');
 
+    const globalRankText = globalRank
+      ? `🏆 You're #${globalRank.rank.toLocaleString('en-US')} of ${globalRank.total.toLocaleString('en-US')} funds`
+      : '';
+
     this.endOverlay.innerHTML = `
       <div class="px-box" style="padding:10px;display:flex;flex-direction:column;gap:8px;">
         <div class="newspaper-masthead">
           <div class="newspaper-title">${safeFund}</div>
           <div class="newspaper-sub">${modeLabel} • ${formatUsd(metrics.startingFundM)} FUND</div>
         </div>
+        <div id="global-rank-banner" class="global-rank-banner${globalRank ? '' : ' hidden'}" role="status">${globalRankText}</div>
         <div class="archetype-badge" style="border-color:${arch.colour};">
           <div class="archetype-icon-box" style="background:${arch.colour};">${arch.icon}</div>
           <div style="min-width:0;">
@@ -1679,12 +1824,15 @@ export class PitchRoomUI {
         <div id="share-status" style="font-size:10px;text-align:center;color:#1e6b3f;font-weight:700;" class="hidden"></div>
 
         <div style="border-top:2px dashed #9d8b70;padding-top:6px;">
-          <div style="font-size:11px;font-weight:700;margin-bottom:4px;">LEADERBOARD (BY IRR)</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+            <span style="font-size:11px;font-weight:700;">MY RUNS (BY IRR)</span>
+            <button id="btn-end-global-lb" class="px-btn px-btn-gold" style="min-height:36px;padding:4px 8px;font-size:10px;" type="button">🌐 GLOBAL</button>
+          </div>
           <div id="lb-list">${lbRowsHtml}</div>
           ${
             this.scoreSavedThisRun
-              ? `<div style="font-size:10px;color:#1e6b3f;font-weight:700;margin-top:4px;">${safeFund} saved to leaderboard!</div>`
-              : `<button id="btn-save-lb" class="px-btn px-btn-teal" style="width:100%;margin-top:6px;" type="button">SAVE ${safeFund} TO LEADERBOARD</button>`
+              ? `<div style="font-size:10px;color:#1e6b3f;font-weight:700;margin-top:4px;">${safeFund} saved to My runs!</div>`
+              : `<button id="btn-save-lb" class="px-btn px-btn-teal" style="width:100%;margin-top:6px;" type="button">SAVE ${safeFund} TO MY RUNS</button>`
           }
         </div>
 
@@ -1707,11 +1855,16 @@ export class PitchRoomUI {
       }
     });
 
+    document.getElementById('btn-end-global-lb')?.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.handlers.onOpenHomeLeaderboard();
+    });
+
     document.getElementById('btn-save-lb')?.addEventListener('click', async () => {
       gameAudio.playClick();
       const updated = await this.handlers.onSaveScore(fundName);
       this.scoreSavedThisRun = true;
-      this.renderNewspaperReveal(decisions, decisions.length, metrics, updated, fundName);
+      this.renderNewspaperReveal(decisions, decisions.length, metrics, updated, fundName, globalRank);
     });
 
     document.getElementById('btn-play-again')?.addEventListener('click', () => {
