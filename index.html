@@ -604,15 +604,6 @@
       font-size: 10px;
     }
 
-    .dejavu-tag {
-      background: #6c3483;
-      color: #fff6e0;
-      border: 2px solid #d7bde2;
-      padding: 1px 5px;
-      font-size: 9px;
-      font-weight: 700;
-    }
-
     .deep-dive-kicker {
       display: inline-flex;
       align-items: center;
@@ -1624,11 +1615,11 @@
             <div class="hud-right-col">
               <div class="px-box-dark hud-fund-big">
                 <span class="hud-fund-kicker">CASH LEFT</span>
-                <span id="hud-fund-label" class="hud-fund-amount">$35M</span>
+                <span id="hud-fund-label" class="hud-fund-amount">$25M</span>
               </div>
               <div id="hud-value-meter" class="px-box-dark hud-value-meter">
                 <span class="hud-fund-kicker">FUND VALUE</span>
-                <span id="hud-value-label" class="hud-value-amount">$35M</span>
+                <span id="hud-value-label" class="hud-value-amount">$25M</span>
               </div>
             </div>
           </div>
@@ -1648,7 +1639,6 @@
             <div class="speaker-header">
               <span id="speaker-name">Founders</span>
               <div class="speaker-tags">
-                <span id="dejavu-tag" class="dejavu-tag hidden">Déjà vu?</span>
                 <span id="deal-codename" class="deal-tag">Project Bazaar</span>
               </div>
             </div>
@@ -1699,14 +1689,14 @@
           <!-- CHEQUE SLIDER DRAWER (opens on Invest) -->
           <div id="cheque-drawer" class="px-box-dark hidden interactive">
             <div class="cheque-top-row">
-              <span id="cheque-range-label">Min $250K • Max $35M</span>
+              <span id="cheque-range-label">Min $250K • Max $25M</span>
               <span id="live-stake-label" class="stake-badge">Stake: 0.0%</span>
             </div>
             <div class="cheque-controls-row">
               <input id="cheque-slider" class="cheque-slider" type="range" min="0" max="10" step="1" value="0" aria-label="Cheque amount slider">
               <label class="cheque-num-wrap">
                 <span>$</span>
-                <input id="cheque-number" class="cheque-num-input" type="number" min="0.25" max="35" step="any" value="0.25" aria-label="Cheque amount in USD millions">
+                <input id="cheque-number" class="cheque-num-input" type="number" min="0.25" max="25" step="any" value="0.25" aria-label="Cheque amount in USD millions">
                 <span>M</span>
               </label>
             </div>
@@ -1746,7 +1736,7 @@
           <div class="mode-grid" role="radiogroup" aria-label="Fund mode">
             <button id="btn-mode-quick" class="mode-btn active" type="button" data-mode="quick">
               <span class="mode-btn-title">Quick Fund</span>
-              <span class="mode-btn-sub">$35M</span>
+              <span class="mode-btn-sub">$25M</span>
             </button>
             <button id="btn-mode-full" class="mode-btn" type="button" data-mode="full">
               <span class="mode-btn-title">Full Fund</span>
@@ -1771,7 +1761,7 @@
             <button id="btn-lb-tab-local" class="lb-tab-btn" type="button" role="tab" aria-selected="false">My runs</button>
           </div>
           <div id="lb-mode-row" class="lb-mode-row" role="tablist" aria-label="Fund mode filter">
-            <button id="btn-lb-mode-quick" class="lb-mode-btn active" type="button" data-mode="quick">Quick Fund ($35M)</button>
+            <button id="btn-lb-mode-quick" class="lb-mode-btn active" type="button" data-mode="quick">Quick Fund ($25M)</button>
             <button id="btn-lb-mode-full" class="lb-mode-btn" type="button" data-mode="full">Full Fund ($60M)</button>
           </div>
           <div id="lb-status-banner" class="lb-status-banner hidden" role="status"></div>
@@ -1843,7 +1833,7 @@
           <div id="news-flash-list" style="display:flex;flex-direction:column;gap:6px;"></div>
           <div id="news-value-summary" class="news-value-summary">
             <span>FUND VALUE</span>
-            <span id="news-value-delta">$35M</span>
+            <span id="news-value-delta">$25M</span>
           </div>
           <button id="btn-close-news-flash" class="px-btn px-btn-gold" style="width:100%;" type="button">
             CONTINUE <span class="kbd-hint">↵</span>

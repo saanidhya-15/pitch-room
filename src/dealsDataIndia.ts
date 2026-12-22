@@ -14,6 +14,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
   // =========================================================================
   {
     id: 'meesho',
+    famous: true,
     codeName: 'Project Bazaar',
     realName: 'Meesho',
     sector: 'Social Comm',
@@ -73,6 +74,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'zomato',
+    famous: true,
     codeName: 'Project MenuCard',
     realName: 'Zomato',
     sector: 'Food Tech',
@@ -125,6 +127,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'razorpay',
+    famous: true,
     codeName: 'Project PayRail',
     realName: 'Razorpay',
     sector: 'Fintech',
@@ -184,6 +187,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'nykaa',
+    famous: true,
     codeName: 'Project Glamour',
     realName: 'Nykaa',
     sector: 'Beauty D2C',
@@ -275,6 +279,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'flipkart',
+    famous: true,
     codeName: 'Project PageTurn',
     realName: 'Flipkart',
     sector: 'E-Commerce',
@@ -379,6 +384,7 @@ export const INDIA_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'swiggy',
+    famous: true,
     codeName: 'Project TiffinRun',
     realName: 'Swiggy',
     sector: 'Food Delivery',

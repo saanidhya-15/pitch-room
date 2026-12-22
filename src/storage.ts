@@ -76,6 +76,50 @@ export async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
   }
 }
 
+const RECENT_RUNS_KEY = 'pitch_room_recent_runs_v1';
+const MAX_RECENT_RUNS = 2;
+
+export function loadRecentSeenDealIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(RECENT_RUNS_KEY);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    const result = new Set<string>();
+    for (const run of parsed.slice(-MAX_RECENT_RUNS)) {
+      if (!Array.isArray(run)) continue;
+      for (const id of run) {
+        if (typeof id === 'string' && id) {
+          result.add(id);
+        }
+      }
+    }
+    return result;
+  } catch {
+    return new Set();
+  }
+}
+
+export function recordSeenDealIds(dealIds: string[]): void {
+  const cleaned = Array.from(new Set(dealIds.filter((id) => typeof id === 'string' && id.length > 0)));
+  if (cleaned.length === 0) return;
+  try {
+    const raw = window.localStorage.getItem(RECENT_RUNS_KEY);
+    let history: string[][] = [];
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        history = parsed.filter((r): r is string[] => Array.isArray(r));
+      }
+    }
+    history.push(cleaned);
+    const trimmed = history.slice(-MAX_RECENT_RUNS);
+    window.localStorage.setItem(RECENT_RUNS_KEY, JSON.stringify(trimmed));
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
+}
+
 export async function saveLeaderboardEntry(
   entry: LeaderboardEntry,
 ): Promise<LeaderboardEntry[]> {

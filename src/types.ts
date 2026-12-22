@@ -101,10 +101,11 @@ export interface StartupDeal {
   headline: string;
   outcomeTag: string;
   deskEvent?: DeskEvent;
-  /** Twin pair metadata for "Beat the System" Déjà vu moments */
+  /** Big, well-known household-name winner (used for pacing in deck shuffling) */
+  famous?: boolean;
+  /** Twin pair metadata for end-screen "Spotted the real one" badge */
   twinPairId?: string;
   isTwinWinner?: boolean;
-  isDejaVu?: boolean;
 }
 
 export type RivalOutcome =

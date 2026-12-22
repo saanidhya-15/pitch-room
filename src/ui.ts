@@ -106,7 +106,6 @@ export class PitchRoomUI {
   private speechBubble = document.getElementById('speech-bubble')!;
   private dealChips = document.getElementById('deal-chips')!;
   private speakerName = document.getElementById('speaker-name')!;
-  private dejavuTag = document.getElementById('dejavu-tag')!;
   private dealCodename = document.getElementById('deal-codename')!;
   private deepDiveKicker = document.getElementById('deep-dive-kicker')!;
   private deepDiveModel = document.getElementById('deep-dive-model')!;
@@ -740,7 +739,7 @@ export class PitchRoomUI {
     }
     this.homeLbList.innerHTML = list
       .map((e, i) => {
-        const modeTag = e.mode === 'full' ? '$60M' : e.mode === 'quick' ? '$35M' : '';
+        const modeTag = e.mode === 'full' ? '$60M' : e.mode === 'quick' ? '$25M' : '';
         const badgeText = e.rating ? this.escapeHtml(e.rating) : '';
         return `
           <div class="lb-global-row">
@@ -757,7 +756,7 @@ export class PitchRoomUI {
 
   private async loadAndRenderGlobalLeaderboard(mode: FundMode): Promise<void> {
     const reqId = ++this.globalLbRequestId;
-    const modeLabel = mode === 'full' ? 'Full Fund ($60M)' : 'Quick Fund ($35M)';
+    const modeLabel = mode === 'full' ? 'Full Fund ($60M)' : 'Quick Fund ($25M)';
 
     this.lbStatusBanner.textContent = `Loading ${modeLabel} leaderboard...`;
     this.lbStatusBanner.classList.remove('hidden', 'unavailable');
@@ -1164,7 +1163,6 @@ export class PitchRoomUI {
     this.deepDiveCardOpen = false;
 
     this.dealCodename.textContent = deal.codeName;
-    this.dejavuTag.classList.toggle('hidden', !deal.isDejaVu);
 
     this.deepDiveKicker.classList.add('hidden');
     this.deepDiveModel.classList.add('hidden');
@@ -1304,7 +1302,6 @@ export class PitchRoomUI {
   public showReactionText(speaker: string, codeName: string, text: string): void {
     this.cancelTyping();
     this.dealCodename.textContent = codeName;
-    this.dejavuTag.classList.add('hidden');
     this.pitchExtraBubbles.classList.add('hidden');
     this.deepDiveCard.classList.add('hidden');
     this.deepDiveKicker.classList.add('hidden');

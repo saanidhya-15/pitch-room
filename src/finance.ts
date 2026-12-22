@@ -13,7 +13,7 @@ import {
 } from './types';
 import { DEAL_EXTRAS } from './dealExtras';
 
-export const QUICK_FUND_M = 35;
+export const QUICK_FUND_M = 25;
 export const FULL_FUND_M = 60;
 export const STARTING_FUND_M = QUICK_FUND_M;
 export const RIVAL_OFFER_BASE_CHANCE = 0.4;

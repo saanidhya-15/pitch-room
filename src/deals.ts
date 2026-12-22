@@ -57,69 +57,294 @@ export const DEAL_LIBRARY: StartupDeal[] = [
 ].map(prepareDeal);
 
 /**
- * Returns a freshly shuffled copy of the full global deal pool,
- * with 3–4 real winner+twin pairs placed back-to-back and tagged with "Déjà vu?".
+ * Creates a fresh seeded Mulberry32 PRNG per run using crypto entropy + time + Math.random,
+ * so no two runs start the same way.
  */
-export function drawRunDeals(rng: () => number = Math.random): StartupDeal[] {
-  const byId = new Map<string, StartupDeal>();
-  for (const d of DEAL_LIBRARY) {
-    byId.set(d.id, { ...d, twinPairId: undefined, isTwinWinner: undefined, isDejaVu: undefined });
+function createFreshRng(): () => number {
+  let seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(2);
+    crypto.getRandomValues(buf);
+    seed = (seed ^ buf[0] ^ Math.imul(buf[1], 2654435761)) >>> 0;
   }
+  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+    seed = (seed ^ Math.floor(performance.now() * 1000)) >>> 0;
+  }
+  let state = seed || 0x9e3779b9;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
-  // Shuffle candidate twin pairs and pick 4 pairs to feature back-to-back
-  const shuffledPairs = [...TWIN_PAIRS];
-  for (let i = shuffledPairs.length - 1; i > 0; i--) {
+/** Standard in-place Fisher-Yates shuffle. */
+function fisherYates<T>(arr: T[], rng: () => number): T[] {
+  for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [shuffledPairs[i], shuffledPairs[j]] = [shuffledPairs[j], shuffledPairs[i]];
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-  const chosenPairs = shuffledPairs.slice(0, 4);
-  const pairedIds = new Set<string>();
-  const pairedBlocks: [StartupDeal, StartupDeal][] = [];
+  return arr;
+}
 
-  for (const [winnerId, twinId] of chosenPairs) {
-    const w = byId.get(winnerId);
-    const t = byId.get(twinId);
-    if (!w || !t) continue;
-    pairedIds.add(winnerId);
-    pairedIds.add(twinId);
-
-    const pairId = `${winnerId}__${twinId}`;
-    const winnerFirst = rng() < 0.5;
-    const first: StartupDeal = winnerFirst
-      ? { ...w, twinPairId: pairId, isTwinWinner: true, isDejaVu: false }
-      : { ...t, twinPairId: pairId, isTwinWinner: false, isDejaVu: false };
-    const second: StartupDeal = winnerFirst
-      ? { ...t, twinPairId: pairId, isTwinWinner: false, isDejaVu: true }
-      : { ...w, twinPairId: pairId, isTwinWinner: true, isDejaVu: true };
-    pairedBlocks.push([first, second]);
-  }
-
-  // Shuffle remaining unpaired deals
-  const singles: StartupDeal[] = [];
-  for (const [id, d] of byId.entries()) {
-    if (!pairedIds.has(id)) {
-      singles.push(d);
+/**
+ * Orders a list so deals NOT seen in the last 2 runs appear first (shuffled),
+ * and recently seen deals are pushed later (also shuffled).
+ */
+function shuffleFreshFirst(
+  deals: StartupDeal[],
+  recentSeenIds: Set<string>,
+  rng: () => number,
+): StartupDeal[] {
+  const fresh: StartupDeal[] = [];
+  const recent: StartupDeal[] = [];
+  for (const d of deals) {
+    if (recentSeenIds.has(d.id)) {
+      recent.push(d);
+    } else {
+      fresh.push(d);
     }
   }
-  for (let i = singles.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [singles[i], singles[j]] = [singles[j], singles[i]];
+  fisherYates(fresh, rng);
+  fisherYates(recent, rng);
+  return [...fresh, ...recent];
+}
+
+/**
+ * Builds a freshly shuffled deal deck for a run satisfying all pacing rules:
+ * 1. Fresh-seeded Fisher-Yates shuffle on every run.
+ * 2. No `famous: true` winner in the first 3 pitches (indices 0, 1, 2).
+ * 3. At most 1 `famous: true` winner in any 5 consecutive pitches (min gap >= 5).
+ * 4. Busts and winners spread evenly throughout the run, matching the pool's ~1:2 ratio.
+ * 5. For famous winners with a twin in TWIN_PAIRS, serve the failed twin first ~70% of
+ *    the time and the famous winner first ~30% of the time, with 1 to 4 pitches between them
+ *    (index distance 2..5). No "Déjà vu?" tag is set.
+ * 6. Deals seen in the player's last 2 runs are pushed later so repeat players see fresh pitches first.
+ */
+export function drawRunDeals(
+  recentSeenIds: Set<string> = new Set(),
+  customRng?: () => number,
+): StartupDeal[] {
+  const rng = customRng ?? createFreshRng();
+  const total = DEAL_LIBRARY.length;
+
+  // Clone all deals cleanly without previous run's pair metadata
+  const allDeals = DEAL_LIBRARY.map((d) => ({
+    ...d,
+    twinPairId: undefined as string | undefined,
+    isTwinWinner: undefined as boolean | undefined,
+  }));
+  const byId = new Map<string, StartupDeal>();
+  for (const d of allDeals) {
+    byId.set(d.id, d);
   }
 
-  // Insert the 4 back-to-back twin pairs at well-spaced positions (first pair early: pitch 3–6)
-  const targetSlots = [
-    2 + Math.floor(rng() * 4),
-    10 + Math.floor(rng() * 5),
-    20 + Math.floor(rng() * 6),
-    32 + Math.floor(rng() * 8),
-  ];
-
-  const result: StartupDeal[] = [...singles];
-  // Insert from highest index to lowest so earlier indices don't shift later targets
-  for (let p = pairedBlocks.length - 1; p >= 0; p--) {
-    const slot = Math.min(result.length, targetSlots[p] ?? result.length);
-    result.splice(slot, 0, pairedBlocks[p][0], pairedBlocks[p][1]);
+  // Build twin lookup maps from TWIN_PAIRS
+  const winnerToTwin = new Map<string, string>();
+  const twinToWinner = new Map<string, string>();
+  for (const [winnerId, twinId] of TWIN_PAIRS) {
+    if (byId.has(winnerId) && byId.has(twinId)) {
+      winnerToTwin.set(winnerId, twinId);
+      twinToWinner.set(twinId, winnerId);
+    }
   }
 
-  return result;
+  // Classify pool into famous winners, regular winners, and busts
+  const famousWinners: StartupDeal[] = [];
+  const regularWinners: StartupDeal[] = [];
+  const allBusts: StartupDeal[] = [];
+
+  for (const d of allDeals) {
+    if (d.exitMultiple >= 1) {
+      if (d.famous) {
+        famousWinners.push(d);
+      } else {
+        regularWinners.push(d);
+      }
+    } else {
+      allBusts.push(d);
+    }
+  }
+
+  const orderedFamous = shuffleFreshFirst(famousWinners, recentSeenIds, rng);
+  const orderedRegular = shuffleFreshFirst(regularWinners, recentSeenIds, rng);
+
+  // Step 1: Pick `famousCount` indices in [3 .. total - 1] with gap >= 5 between any two.
+  // With 17 famous winners in [3..93], span = 90, min span = 16 * 5 = 80, slack = 10.
+  const famousCount = orderedFamous.length;
+  const minStart = 3;
+  const minGap = 5;
+  const maxSpan = total - 1 - minStart;
+  const minNeededSpan = Math.max(0, (famousCount - 1) * minGap);
+  const slack = Math.max(0, maxSpan - minNeededSpan);
+
+  // Distribute `slack` units randomly across (famousCount + 1) gaps
+  const gapExtra = new Array<number>(famousCount + 1).fill(0);
+  for (let s = 0; s < slack; s++) {
+    const bucket = Math.floor(rng() * (famousCount + 1));
+    gapExtra[bucket]++;
+  }
+
+  const famousSlots: number[] = [];
+  let cursor = minStart + gapExtra[0];
+  for (let i = 0; i < famousCount; i++) {
+    famousSlots.push(cursor);
+    cursor += minGap + gapExtra[i + 1];
+  }
+
+  // Step 2: Place regular winners so overall winners (famous + regular) are evenly spread (~1:2 ratio).
+  // Partition [0..total-1] into `totalWinners` contiguous windows (~3 slots each).
+  const totalWinners = famousCount + orderedRegular.length;
+  const famousSlotSet = new Set<number>(famousSlots);
+  const regularSlots: number[] = [];
+
+  // Build balanced windows covering [0..total-1]
+  const emptyWindows: [number, number][] = [];
+  for (let w = 0; w < totalWinners; w++) {
+    const start = Math.floor((w * total) / totalWinners);
+    const end = Math.floor(((w + 1) * total) / totalWinners) - 1;
+    let hasFamous = false;
+    for (let idx = start; idx <= end; idx++) {
+      if (famousSlotSet.has(idx)) {
+        hasFamous = true;
+        break;
+      }
+    }
+    if (!hasFamous) {
+      emptyWindows.push([start, end]);
+    }
+  }
+
+  // Always put a regular winner in window 0 ([0..2]) so the opening 3 pitches keep the 1:2 ratio
+  const pickedRegularWindows: [number, number][] = [];
+  if (emptyWindows.length > 0 && emptyWindows[0][0] === 0) {
+    pickedRegularWindows.push(emptyWindows.shift()!);
+  }
+
+  // Evenly pick remaining regular windows from emptyWindows
+  const remainingNeeded = orderedRegular.length - pickedRegularWindows.length;
+  if (remainingNeeded > 0 && emptyWindows.length > 0) {
+    if (emptyWindows.length <= remainingNeeded) {
+      pickedRegularWindows.push(...emptyWindows);
+    } else {
+      // Stratified selection across emptyWindows to keep spacing smooth
+      for (let k = 0; k < remainingNeeded; k++) {
+        const idx = Math.floor(((k + 0.5) * emptyWindows.length) / remainingNeeded);
+        pickedRegularWindows.push(emptyWindows[idx]);
+      }
+    }
+  }
+
+  const winnerSlotSet = new Set<number>(famousSlots);
+  for (const [start, end] of pickedRegularWindows) {
+    const candidates: number[] = [];
+    for (let idx = start; idx <= end; idx++) {
+      if (!winnerSlotSet.has(idx)) candidates.push(idx);
+    }
+    if (candidates.length > 0) {
+      const chosen = candidates[Math.floor(rng() * candidates.length)];
+      regularSlots.push(chosen);
+      winnerSlotSet.add(chosen);
+    }
+  }
+
+  // Fallback in case any regular winner still needs a slot
+  if (regularSlots.length < orderedRegular.length) {
+    const fallbackCandidates: number[] = [];
+    for (let idx = 0; idx < total; idx++) {
+      if (!winnerSlotSet.has(idx)) fallbackCandidates.push(idx);
+    }
+    fisherYates(fallbackCandidates, rng);
+    while (regularSlots.length < orderedRegular.length && fallbackCandidates.length > 0) {
+      const chosen = fallbackCandidates.pop()!;
+      regularSlots.push(chosen);
+      winnerSlotSet.add(chosen);
+    }
+  }
+
+  regularSlots.sort((a, b) => a - b);
+
+  // Step 3: Populate slots with famous winners & regular winners
+  const deck = new Array<StartupDeal | null>(total).fill(null);
+  for (let i = 0; i < famousCount; i++) {
+    deck[famousSlots[i]] = orderedFamous[i];
+  }
+  for (let i = 0; i < orderedRegular.length; i++) {
+    deck[regularSlots[i]] = orderedRegular[i];
+  }
+
+  // Step 4: Place failed twins of famous winners within 1..4 pitches between them (distance 2..5).
+  // 70% chance failed twin FIRST (before winner), 30% chance famous winner FIRST (after winner).
+  const placedBustIds = new Set<string>();
+  const famousTwinPairs: { winner: StartupDeal; wIdx: number; twin: StartupDeal }[] = [];
+  for (let i = 0; i < famousCount; i++) {
+    const w = orderedFamous[i];
+    const twinId = winnerToTwin.get(w.id);
+    if (!twinId) continue;
+    const twin = byId.get(twinId);
+    if (!twin || twin.exitMultiple >= 1) continue;
+    famousTwinPairs.push({ winner: w, wIdx: famousSlots[i], twin });
+  }
+
+  // Process pairs in shuffled order so earlier placements don't bias specific deals
+  fisherYates(famousTwinPairs, rng);
+
+  for (const { winner, wIdx, twin } of famousTwinPairs) {
+    const twinFirst = rng() < 0.7;
+    const distances = fisherYates([2, 3, 4, 5], rng); // 1 to 4 pitches strictly between them
+
+    const trySide = (before: boolean): number | null => {
+      for (const d of distances) {
+        const cand = before ? wIdx - d : wIdx + d;
+        if (cand >= 0 && cand < total && deck[cand] === null) {
+          return cand;
+        }
+      }
+      return null;
+    };
+
+    let tIdx = trySide(twinFirst);
+    if (tIdx === null) {
+      tIdx = trySide(!twinFirst);
+    }
+
+    if (tIdx !== null) {
+      const pairId = `${winner.id}__${twin.id}`;
+      winner.twinPairId = pairId;
+      winner.isTwinWinner = true;
+      twin.twinPairId = pairId;
+      twin.isTwinWinner = false;
+      deck[tIdx] = twin;
+      placedBustIds.add(twin.id);
+    }
+  }
+
+  // Also tag non-famous twin pairs so end-screen "Spotted the real one" works whenever both are seen
+  for (const [winnerId, twinId] of TWIN_PAIRS) {
+    const w = byId.get(winnerId);
+    const t = byId.get(twinId);
+    if (!w || !t || w.twinPairId || t.twinPairId) continue;
+    const pairId = `${winnerId}__${twinId}`;
+    w.twinPairId = pairId;
+    w.isTwinWinner = true;
+    t.twinPairId = pairId;
+    t.isTwinWinner = false;
+  }
+
+  // Step 5: Fill all remaining empty (bust) slots with remaining busts, fresh-first
+  const remainingBusts = shuffleFreshFirst(
+    allBusts.filter((b) => !placedBustIds.has(b.id)),
+    recentSeenIds,
+    rng,
+  );
+
+  let bustCursor = 0;
+  for (let i = 0; i < total; i++) {
+    if (deck[i] === null) {
+      deck[i] = remainingBusts[bustCursor++];
+    }
+  }
+
+  return deck.filter((d): d is StartupDeal => d !== null);
 }

@@ -19,7 +19,9 @@ import {
   isFirstRunActive,
   loadFundName,
   loadLeaderboard,
+  loadRecentSeenDealIds,
   markFirstRunCompleted,
+  recordSeenDealIds,
   saveFundName,
   saveLeaderboardEntry,
 } from './storage';
@@ -64,6 +66,8 @@ class PitchRoomController {
   private consecutiveOffersWithoutRival = 0;
   private pendingRivalOffer: RivalOffer | null = null;
   private decisions: PitchDecision[] = [];
+  private seenDealIdsThisRun: string[] = [];
+  private recordedRunSeen = false;
   private shownMissedDealIds = new Set<string>();
   private sectorLpWarnings = new Map<string, LpSectorWarning>();
   private overruledLpThisPitch = false;
@@ -170,6 +174,10 @@ class PitchRoomController {
       });
     }
 
+    window.addEventListener('beforeunload', () => {
+      this.persistSeenDealsForRun();
+    });
+
     this.exposeWindowHandle();
   }
 
@@ -261,14 +269,22 @@ class PitchRoomController {
     return this.consecutivePasses >= FORCED_DEPLOYMENT_PASS_LIMIT;
   }
 
+  private persistSeenDealsForRun(): void {
+    if (this.recordedRunSeen || this.seenDealIdsThisRun.length === 0) return;
+    this.recordedRunSeen = true;
+    recordSeenDealIds(this.seenDealIdsThisRun);
+  }
+
   public startNewRun(chosenFundName?: string, mode: FundMode = 'quick'): void {
+    this.persistSeenDealsForRun();
     this.fundName = saveFundName(chosenFundName ?? this.fundName);
     this.fundMode = mode;
     this.startingFundM = getFundSizeForMode(mode);
     this.ui.setFundName(this.fundName);
     this.scene.setFundName(this.fundName);
 
-    this.deals = drawRunDeals();
+    const recentSeen = loadRecentSeenDealIds();
+    this.deals = drawRunDeals(recentSeen);
     this.pitchIndex = 0;
     this.remainingFundM = this.startingFundM;
     this.estimatedFundValueM = this.startingFundM;
@@ -276,6 +292,8 @@ class PitchRoomController {
     this.newsFlashCount = 0;
     this.consecutivePasses = 0;
     this.decisions = [];
+    this.seenDealIdsThisRun = [];
+    this.recordedRunSeen = false;
     this.shownMissedDealIds.clear();
     this.sectorLpWarnings.clear();
     this.overruledLpThisPitch = false;
@@ -298,6 +316,9 @@ class PitchRoomController {
 
   private beginCurrentPitch(): void {
     const deal = this.currentDeal;
+    if (!this.seenDealIdsThisRun.includes(deal.id)) {
+      this.seenDealIdsThisRun.push(deal.id);
+    }
     this.phase = 'entering';
     this.folderOpened = false;
     this.overruledLpThisPitch = false;
@@ -647,6 +668,7 @@ class PitchRoomController {
   }
 
   private finishRun(): void {
+    this.persistSeenDealsForRun();
     this.screen = 'gameover';
     this.revealedCount = 0;
     this.globalRankResult = null;

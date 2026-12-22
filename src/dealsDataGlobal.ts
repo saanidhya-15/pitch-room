@@ -6,6 +6,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   // =========================================================================
   {
     id: 'airbnb',
+    famous: true,
     codeName: 'Project SpareRoom',
     realName: 'Airbnb',
     sector: 'Travel',
@@ -71,6 +72,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'uber',
+    famous: true,
     codeName: 'Project BlackCar',
     realName: 'Uber',
     sector: 'Mobility',
@@ -123,6 +125,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'instagram',
+    famous: true,
     codeName: 'Project FilterSnap',
     realName: 'Instagram',
     sector: 'Social Photo',
@@ -175,6 +178,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'stripe',
+    famous: true,
     codeName: 'Project DevPay',
     realName: 'Stripe',
     sector: 'Fintech',
@@ -227,6 +231,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'figma',
+    famous: true,
     codeName: 'Project CanvasWeb',
     realName: 'Figma',
     sector: 'Design SaaS',
@@ -286,6 +291,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'zoom',
+    famous: true,
     codeName: 'Project ClearCall',
     realName: 'Zoom',
     sector: 'Comms SaaS',
@@ -325,6 +331,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'doordash',
+    famous: true,
     codeName: 'Project CurbDash',
     realName: 'DoorDash',
     sector: 'Delivery',
@@ -390,6 +397,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'coinbase',
+    famous: true,
     codeName: 'Project LedgerVault',
     realName: 'Coinbase',
     sector: 'Crypto',
@@ -1633,6 +1641,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   // =========================================================================
   {
     id: 'canva',
+    famous: true,
     codeName: 'Project EasyDesign',
     realName: 'Canva',
     sector: 'Design SaaS',
@@ -1698,6 +1707,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'shopify',
+    famous: true,
     codeName: 'Project StoreKit',
     realName: 'Shopify',
     sector: 'E-Comm SaaS',
@@ -2062,6 +2072,7 @@ export const GLOBAL_DEALS: RawStartupDeal[] = [
   },
   {
     id: 'bytedance',
+    famous: true,
     codeName: 'Project NewsFeedAI',
     realName: 'ByteDance',
     sector: 'Consumer AI',
