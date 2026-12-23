@@ -17,10 +17,12 @@ import {
 import {
   DEFAULT_FUND_NAME,
   getOrCreatePlayerId,
+  hasSeenFirstHotDealPopup,
   isFirstRunActive,
   loadFundName,
   loadLeaderboard,
   loadRecentSeenDealIds,
+  markFirstHotDealPopupSeen,
   markFirstRunCompleted,
   recordSeenDealIds,
   saveFundName,
@@ -45,6 +47,7 @@ import {
 } from './types';
 
 const FORCED_DEPLOYMENT_PASS_LIMIT = 5;
+const DECISION_TIMER_SECONDS = 10;
 
 class PitchRoomController {
   private game!: Phaser.Game;
@@ -81,9 +84,18 @@ class PitchRoomController {
 
   // First-run contextual 1-line tips (shown once per player's very first run)
   private firstRunActive = false;
-  private shownTipPitch = false;
+  private waitingForHotDealIntro = false;
   private shownTipRival = false;
   private shownTipNews = false;
+
+  // 10-second decision timer state (Hot Deals only)
+  private decisionTimerActive = false;
+  private decisionTimerPaused = false;
+  private decisionTimerRemaining = 0;
+  private decisionTimerLastTickSec = 0;
+  private decisionTimerRafId: number | null = null;
+  private decisionTimerLastFrameTs = 0;
+  private decisionTimerStartedForPitch = false;
 
   public async init(): Promise<void> {
     if (document.fonts?.ready) {
@@ -111,9 +123,11 @@ class PitchRoomController {
       onRivalChoice: (choice) => this.handleRivalChoice(choice),
       onCloseNewsFlash: () => this.advanceToNextPitch(),
       onRequestCloseFund: () => this.handleRequestCloseFund(),
+      onCancelCloseFund: () => this.handleCancelCloseFund(),
       onConfirmCloseFund: () => this.finishRun(),
       onSaveScore: (name) => this.handleSaveScore(name),
       onPlayAgain: () => {
+        this.stopDecisionTimer();
         this.screen = 'title';
         this.ui.showTitle();
       },
@@ -122,6 +136,8 @@ class PitchRoomController {
       onLipSync: (speakerIdx, mouth, speaking) => {
         this.scene.setLipSync(speakerIdx, mouth, speaking);
       },
+      onPitchTypingComplete: () => this.handlePitchTypingComplete(),
+      onDismissHotDealIntro: () => this.handleDismissHotDealIntro(),
     });
 
     this.ui.setFundName(this.fundName);
@@ -202,6 +218,10 @@ class PitchRoomController {
           remainingFundM: self.remainingFundM,
           consecutivePasses: self.consecutivePasses,
           phase: self.phase,
+          isHotDeal: Boolean(self.deals[self.pitchIndex]?.isHotDeal),
+          decisionTimerRemaining: self.decisionTimerActive
+            ? round1(self.decisionTimerRemaining)
+            : null,
           player: { x: 270, y: 820 },
         };
       },
@@ -222,6 +242,7 @@ class PitchRoomController {
       },
       quickFinishForTest() {
         if (self.screen !== 'playing') self.startNewRun(self.fundName, self.fundMode);
+        self.stopDecisionTimer();
         const targetCount = Math.min(8, self.deals.length);
         while (self.pitchIndex < targetCount && self.remainingFundM >= 0.25) {
           const deal = self.deals[self.pitchIndex];
@@ -248,6 +269,7 @@ class PitchRoomController {
             rivalOutcome: 'none',
             hadBadHeadline: false,
             overruledLp: false,
+            timedOut: false,
           });
           self.pitchIndex++;
         }
@@ -284,7 +306,123 @@ class PitchRoomController {
     recordSeenDealIds(this.seenDealIdsThisRun);
   }
 
+  // =========================================================================
+  // 10-SECOND DECISION TIMER
+  // =========================================================================
+  private startDecisionTimer(): void {
+    this.stopDecisionTimer();
+    if (this.screen !== 'playing' || this.phase !== 'pitching') return;
+
+    this.decisionTimerActive = true;
+    this.decisionTimerPaused = false;
+    this.decisionTimerRemaining = DECISION_TIMER_SECONDS;
+    this.decisionTimerLastTickSec = DECISION_TIMER_SECONDS + 1;
+    this.decisionTimerLastFrameTs = performance.now();
+    this.ui.updateDecisionTimer(this.decisionTimerRemaining, DECISION_TIMER_SECONDS);
+
+    const step = (ts: number) => {
+      if (!this.decisionTimerActive) return;
+      if (this.screen !== 'playing' || this.phase !== 'pitching') {
+        this.stopDecisionTimer();
+        return;
+      }
+
+      if (!this.decisionTimerPaused) {
+        const dt = Math.min(0.1, Math.max(0, (ts - this.decisionTimerLastFrameTs) / 1000));
+        this.decisionTimerRemaining = Math.max(0, this.decisionTimerRemaining - dt);
+        this.ui.updateDecisionTimer(this.decisionTimerRemaining, DECISION_TIMER_SECONDS);
+
+        const wholeSec = Math.ceil(this.decisionTimerRemaining);
+        if (wholeSec <= 3 && wholeSec >= 1 && wholeSec < this.decisionTimerLastTickSec) {
+          this.decisionTimerLastTickSec = wholeSec;
+          gameAudio.playTimerTick(wholeSec === 1);
+        } else if (wholeSec > 3) {
+          this.decisionTimerLastTickSec = wholeSec;
+        }
+
+        if (this.decisionTimerRemaining <= 0) {
+          this.stopDecisionTimer();
+          this.handleDecisionTimerExpired();
+          return;
+        }
+      }
+
+      this.decisionTimerLastFrameTs = ts;
+      this.decisionTimerRafId = window.requestAnimationFrame(step);
+    };
+
+    this.decisionTimerRafId = window.requestAnimationFrame(step);
+  }
+
+  private stopDecisionTimer(): void {
+    if (this.decisionTimerRafId !== null) {
+      window.cancelAnimationFrame(this.decisionTimerRafId);
+      this.decisionTimerRafId = null;
+    }
+    this.decisionTimerActive = false;
+    this.decisionTimerPaused = false;
+    this.decisionTimerRemaining = 0;
+    this.decisionTimerLastTickSec = 0;
+    this.ui.updateDecisionTimer(null);
+  }
+
+  private handlePitchTypingComplete(): void {
+    if (
+      this.screen !== 'playing' ||
+      this.phase !== 'pitching' ||
+      this.decisionTimerStartedForPitch
+    ) {
+      return;
+    }
+    this.decisionTimerStartedForPitch = true;
+
+    // Normal pitches have NO timer
+    if (!this.currentDeal?.isHotDeal) {
+      return;
+    }
+
+    // First hot deal ever on this device: pause and show intro pop-up before starting timer
+    if (!hasSeenFirstHotDealPopup()) {
+      this.waitingForHotDealIntro = true;
+      this.ui.openHotDealIntroModal();
+      return;
+    }
+
+    this.startDecisionTimer();
+  }
+
+  private handleDismissHotDealIntro(): void {
+    markFirstHotDealPopupSeen();
+    this.waitingForHotDealIntro = false;
+    this.ui.closeHotDealIntroModal();
+    if (
+      this.screen === 'playing' &&
+      this.phase === 'pitching' &&
+      this.currentDeal?.isHotDeal
+    ) {
+      this.startDecisionTimer();
+    }
+  }
+
+  private handleDecisionTimerExpired(): void {
+    if (this.screen !== 'playing' || this.phase !== 'pitching') return;
+    this.ui.closeReadingModalsForTimeout();
+    this.ui.hideFirstRunTip();
+
+    const deal = this.currentDeal;
+    const canAfford = this.remainingFundM >= deal.minChequeM;
+    if (this.isForcedDeploymentActive() && canAfford) {
+      // Forced pitch under the 5-pass rule: auto-invest the minimum cheque
+      this.finalizeDealDecision(deal.minChequeM, deal.preMoneyM, 'none', 'forced_timeout');
+      return;
+    }
+
+    // Normal hot deal timeout: counts as a Pass and increments consecutivePasses toward the 5-pass rule
+    this.finalizeDealDecision(0, deal.preMoneyM, 'none', 'timeout');
+  }
+
   public startNewRun(chosenFundName?: string, mode: FundMode = 'quick'): void {
+    this.stopDecisionTimer();
     this.persistSeenDealsForRun();
     this.fundName = saveFundName(chosenFundName ?? this.fundName);
     this.fundMode = mode;
@@ -315,7 +453,7 @@ class PitchRoomController {
     this.screen = 'playing';
 
     this.firstRunActive = isFirstRunActive();
-    this.shownTipPitch = false;
+    this.waitingForHotDealIntro = false;
     this.shownTipRival = false;
     this.shownTipNews = false;
 
@@ -324,6 +462,7 @@ class PitchRoomController {
   }
 
   private beginCurrentPitch(): void {
+    this.stopDecisionTimer();
     const deal = this.currentDeal;
     if (!this.seenDealIdsThisRun.includes(deal.id)) {
       this.seenDealIdsThisRun.push(deal.id);
@@ -332,6 +471,8 @@ class PitchRoomController {
     this.folderOpened = false;
     this.overruledLpThisPitch = false;
     this.pendingRivalOffer = null;
+    this.decisionTimerStartedForPitch = false;
+    this.waitingForHotDealIntro = false;
 
     this.ui.updateHud(
       this.pitchIndex,
@@ -358,12 +499,6 @@ class PitchRoomController {
         this.isForcedDeploymentActive(),
       );
 
-      // First-run 1-line tip on the very first pitch
-      if (this.firstRunActive && !this.shownTipPitch) {
-        this.shownTipPitch = true;
-        this.ui.showFirstRunTip('Tap Invest or swipe right');
-      }
-
       if (deal.deskEvent) {
         this.ui.setDeskEvent(deal);
         if (deal.deskEvent.type === 'partner_pushback') {
@@ -379,12 +514,18 @@ class PitchRoomController {
   private handleHearPitch(): void {
     if (this.screen !== 'playing' || this.phase !== 'pitching') return;
     this.ui.hideFirstRunTip();
+    this.handlePitchTypingComplete();
+    if (this.waitingForHotDealIntro) return;
     this.ui.expandPitchDetails();
   }
 
   private handleOpenFolder(): void {
     if (this.screen !== 'playing') return;
     const deal = this.currentDeal;
+    if (this.phase === 'pitching') {
+      this.handlePitchTypingComplete();
+      if (this.waitingForHotDealIntro) return;
+    }
     this.folderOpened = true;
     gameAudio.playFolderRustle();
     this.ui.openDossierModal(deal);
@@ -394,6 +535,8 @@ class PitchRoomController {
     if (this.screen !== 'playing' || this.phase !== 'pitching') return;
     const deal = this.currentDeal;
     if (this.remainingFundM < deal.minChequeM) return;
+    // Tapping Invest stops the 10-second decision timer
+    this.stopDecisionTimer();
     this.ui.hideFirstRunTip();
 
     // Check if an LP warning is pending for this sector from a prior bad headline
@@ -447,7 +590,17 @@ class PitchRoomController {
 
   private handleRequestCloseFund(): void {
     if (this.screen !== 'playing') return;
+    if (this.decisionTimerActive) {
+      this.decisionTimerPaused = true;
+    }
     this.ui.openCloseFundModal(this.dealsBackedCount, this.remainingFundM);
+  }
+
+  private handleCancelCloseFund(): void {
+    if (this.decisionTimerActive) {
+      this.decisionTimerPaused = false;
+      this.decisionTimerLastFrameTs = performance.now();
+    }
   }
 
   private handlePassDeal(): void {
@@ -456,6 +609,7 @@ class PitchRoomController {
     if (this.isForcedDeploymentActive() && canAfford) {
       return;
     }
+    this.stopDecisionTimer();
     this.ui.hideFirstRunTip();
     this.finalizeDealDecision(0, this.currentDeal.preMoneyM, 'none');
   }
@@ -535,7 +689,11 @@ class PitchRoomController {
     investedM: number,
     effectivePreMoneyM: number,
     rivalOutcome: RivalOutcome,
+    reason: 'normal' | 'timeout' | 'forced_timeout' = 'normal',
   ): void {
+    this.stopDecisionTimer();
+    this.waitingForHotDealIntro = false;
+
     const deal = this.currentDeal;
     const cleanInvested = round3(investedM);
     this.phase = 'reacting';
@@ -569,6 +727,7 @@ class PitchRoomController {
       rivalOutcome,
       hadBadHeadline: false,
       overruledLp: cleanInvested > 0 && this.overruledLpThisPitch,
+      timedOut: reason === 'timeout',
     });
 
     const backedCount = this.dealsBackedCount;
@@ -595,17 +754,21 @@ class PitchRoomController {
     if (cleanInvested > 0) {
       gameAudio.playCashRegister();
       const note =
-        rivalOutcome === 'founder_picked_you'
-          ? `"Sticking with you! ${formatUsd(cleanInvested)} signed (${stakePct.toFixed(1)}%)."`
-          : `"Deal signed! ${formatUsd(cleanInvested)} for ${stakePct.toFixed(1)}% stake."`;
+        reason === 'forced_timeout'
+          ? `"Time's up! Auto-invested min cheque: ${formatUsd(cleanInvested)} (${stakePct.toFixed(1)}% stake)."`
+          : rivalOutcome === 'founder_picked_you'
+            ? `"Sticking with you! ${formatUsd(cleanInvested)} signed (${stakePct.toFixed(1)}%)."`
+            : `"Deal signed! ${formatUsd(cleanInvested)} for ${stakePct.toFixed(1)}% stake."`;
       this.ui.showReactionText(speaker, deal.codeName, note);
       this.scene.playInvestReaction(afterReaction);
     } else {
       gameAudio.playPassWalkout();
       const note =
-        rivalOutcome === 'walked_away'
-          ? `"Price too steep — we'll take the rival offer."`
-          : `"Thanks for your time. We'll prove the sceptics wrong."`;
+        reason === 'timeout'
+          ? 'Too slow. The round closed.'
+          : rivalOutcome === 'walked_away'
+            ? `"Price too steep — we'll take the rival offer."`
+            : `"Thanks for your time. We'll prove the sceptics wrong."`;
       this.ui.showReactionText(speaker, deal.codeName, note);
       this.scene.playPassReaction(afterReaction);
     }
@@ -678,6 +841,7 @@ class PitchRoomController {
   }
 
   private finishRun(): void {
+    this.stopDecisionTimer();
     this.persistSeenDealsForRun();
     this.screen = 'gameover';
     this.revealedCount = 0;

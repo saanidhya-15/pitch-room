@@ -4,7 +4,7 @@ import { GLOBAL_DEALS } from './dealsDataGlobal';
 import { DEAL_EXTRAS, TWIN_PAIRS } from './dealExtras';
 import { INDIA_DEAL_CONTENT } from './deepDiveIndia';
 import { GLOBAL_DEAL_CONTENT } from './deepDiveGlobal';
-import { round1 } from './finance';
+import { round1, round3 } from './finance';
 
 /**
  * Cumulative early-stage dilution factor applied to headline exit multiples
@@ -13,9 +13,16 @@ import { round1 } from './finance';
 export const EXIT_DILUTION_FACTOR = 0.3;
 
 /**
- * Pre-money valuation multiplier (1.28x -> ~22% smaller stakes for the same cheque).
+ * Pre-money valuation multiplier (1.28x -> kept unchanged so the same cheque buys roughly the same stake).
  */
 export const VALUATION_MULTIPLIER = 1.28;
+
+/**
+ * Round size and minimum cheque multiplier (2.5x) so Quick Fund ($25M) deploys in ~8-10 deals
+ * and Full Fund ($60M) deploys in ~12-15 deals.
+ */
+export const ROUND_SIZE_MULTIPLIER = 2.5;
+export const MIN_CHEQUE_MULTIPLIER = 2.5;
 
 const ALL_DEAL_CONTENT = {
   ...INDIA_DEAL_CONTENT,
@@ -28,6 +35,15 @@ function prepareDeal(raw: RawStartupDeal): StartupDeal {
     grossExitMultiple > 1
       ? round1(grossExitMultiple * EXIT_DILUTION_FACTOR)
       : grossExitMultiple;
+  const roundSizeM = round1(raw.roundSizeM * ROUND_SIZE_MULTIPLIER);
+  let minChequeM = round3(
+    Math.max(0.05, Math.round(raw.minChequeM * MIN_CHEQUE_MULTIPLIER * 20) / 20),
+  );
+  if (minChequeM > roundSizeM) {
+    minChequeM = round3(
+      Math.max(0.05, Math.round(roundSizeM * 0.5 * 20) / 20),
+    );
+  }
   const extra = DEAL_EXTRAS[raw.id];
   const content = ALL_DEAL_CONTENT[raw.id];
   const oneLiner = content?.oneLiner ?? extra?.oneLiner ?? raw.pitchLines[1];
@@ -41,6 +57,8 @@ function prepareDeal(raw: RawStartupDeal): StartupDeal {
   const marketLine = raw.pitchLines[2];
   return {
     ...rest,
+    roundSizeM,
+    minChequeM,
     preMoneyM: round1(raw.preMoneyM * VALUATION_MULTIPLIER),
     oneLiner,
     businessModel,
@@ -129,11 +147,12 @@ export function drawRunDeals(
   const rng = customRng ?? createFreshRng();
   const total = DEAL_LIBRARY.length;
 
-  // Clone all deals cleanly without previous run's pair metadata
+  // Clone all deals cleanly without previous run's pair/hot-deal metadata
   const allDeals = DEAL_LIBRARY.map((d) => ({
     ...d,
     twinPairId: undefined as string | undefined,
     isTwinWinner: undefined as boolean | undefined,
+    isHotDeal: false,
   }));
   const byId = new Map<string, StartupDeal>();
   for (const d of allDeals) {
@@ -346,5 +365,54 @@ export function drawRunDeals(
     }
   }
 
-  return deck.filter((d): d is StartupDeal => d !== null);
+  const finalDeck = deck.filter((d): d is StartupDeal => d !== null);
+
+  // Step 6: Tag ~1 in every 3 to 4 pitches as a "Hot deal" (never two in a row),
+  // targeting ~40% to 50% winners (exitMultiple > 1) and the rest fails (<= 1).
+  let blockStart = 0;
+  let lastHotIdx = -2;
+  let hotTotal = 0;
+  let hotWinners = 0;
+
+  while (blockStart < finalDeck.length) {
+    const blockSize = rng() < 0.5 ? 3 : 4;
+    const blockEnd = Math.min(finalDeck.length - 1, blockStart + blockSize - 1);
+
+    // Choose whether this hot deal should be a winner (>1x) or fail (<=1x) to stay near 40-50%
+    let wantWinner: boolean;
+    if (hotTotal > 0 && hotWinners / hotTotal < 0.4) {
+      wantWinner = true;
+    } else if (hotTotal > 0 && hotWinners / hotTotal > 0.5) {
+      wantWinner = false;
+    } else {
+      wantWinner = rng() < 0.45;
+    }
+
+    const matching: number[] = [];
+    const fallback: number[] = [];
+    for (let idx = blockStart; idx <= blockEnd; idx++) {
+      if (idx - lastHotIdx < 2) continue; // Never two hot deals in a row
+      const isWinner = finalDeck[idx].exitMultiple > 1;
+      if (isWinner === wantWinner) {
+        matching.push(idx);
+      } else {
+        fallback.push(idx);
+      }
+    }
+
+    const pool = matching.length > 0 ? matching : fallback;
+    if (pool.length > 0) {
+      const chosen = pool[Math.floor(rng() * pool.length)];
+      finalDeck[chosen].isHotDeal = true;
+      lastHotIdx = chosen;
+      hotTotal++;
+      if (finalDeck[chosen].exitMultiple > 1) {
+        hotWinners++;
+      }
+    }
+
+    blockStart = blockEnd + 1;
+  }
+
+  return finalDeck;
 }

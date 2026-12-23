@@ -5,6 +5,7 @@ const LEGACY_LEADERBOARD_KEY = 'pitch_room_leaderboard_v3';
 const FUND_NAME_KEY = 'pitch_room_fund_name_v1';
 const PLAYER_ID_KEY = 'pitch_room_player_id_v1';
 const FIRST_RUN_DONE_KEY = 'pitch_room_first_run_done_v1';
+const FIRST_HOT_DEAL_SEEN_KEY = 'pitch_room_first_hot_deal_seen_v1';
 const MAX_ENTRIES = 10;
 export const DEFAULT_FUND_NAME = 'Pixel Capital';
 
@@ -58,6 +59,22 @@ export function isFirstRunActive(): boolean {
 export function markFirstRunCompleted(): void {
   try {
     window.localStorage.setItem(FIRST_RUN_DONE_KEY, '1');
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+export function hasSeenFirstHotDealPopup(): boolean {
+  try {
+    return window.localStorage.getItem(FIRST_HOT_DEAL_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markFirstHotDealPopupSeen(): void {
+  try {
+    window.localStorage.setItem(FIRST_HOT_DEAL_SEEN_KEY, '1');
   } catch {
     // Ignore storage restrictions
   }

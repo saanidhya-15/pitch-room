@@ -106,6 +106,8 @@ export interface StartupDeal {
   /** Twin pair metadata for end-screen "Spotted the real one" badge */
   twinPairId?: string;
   isTwinWinner?: boolean;
+  /** True if this pitch is a Hot Deal (10-second decision timer) */
+  isHotDeal?: boolean;
 }
 
 export type RivalOutcome =
@@ -166,6 +168,8 @@ export interface PitchDecision {
   lastHeadlineSentiment?: 'good' | 'bad' | 'recovery';
   /** True if the player overruled an LP sector warning to complete this investment */
   overruledLp: boolean;
+  /** True if the 10-second hot-deal decision timer expired and forced a pass */
+  timedOut?: boolean;
 }
 
 export type ResultTierId =
@@ -232,6 +236,10 @@ export interface PortfolioMetrics {
   oneThatGotAway: PitchDecision | null;
   lpOverruleCount: number;
   lpOverruleMoic: number | null;
+  hotDealsTotalCount: number;
+  hotDealsBackedCount: number;
+  hotDealsMoic: number;
+  hotDealsTimedOutCount: number;
   archetype: InvestorArchetype;
 }
 
@@ -302,6 +310,8 @@ export interface GameHandle {
     remainingFundM: number;
     consecutivePasses: number;
     phase: PitchPhase;
+    isHotDeal: boolean;
+    decisionTimerRemaining: number | null;
     player: { x: number; y: number };
   };
   sim(seconds: number): void;

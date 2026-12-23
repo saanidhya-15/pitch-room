@@ -54,12 +54,15 @@ export interface UIHandlers {
   onRivalChoice: (choice: 'match' | 'topup' | 'walk' | 'founder_picked') => void;
   onCloseNewsFlash: () => void;
   onRequestCloseFund: () => void;
+  onCancelCloseFund: () => void;
   onConfirmCloseFund: () => void;
   onSaveScore: (name: string) => Promise<LeaderboardEntry[]>;
   onPlayAgain: () => void;
   onRevealNextCard: () => void;
   onRevealAllCards: () => void;
   onLipSync: (speakerIdx: number, mouth: MouthFrame, speaking: boolean) => void;
+  onPitchTypingComplete: () => void;
+  onDismissHotDealIntro: () => void;
 }
 
 export class PitchRoomUI {
@@ -106,6 +109,7 @@ export class PitchRoomUI {
   private speechBubble = document.getElementById('speech-bubble')!;
   private dealChips = document.getElementById('deal-chips')!;
   private speakerName = document.getElementById('speaker-name')!;
+  private hotDealTag = document.getElementById('hot-deal-tag')!;
   private dealCodename = document.getElementById('deal-codename')!;
   private deepDiveKicker = document.getElementById('deep-dive-kicker')!;
   private deepDiveModel = document.getElementById('deep-dive-model')!;
@@ -129,6 +133,10 @@ export class PitchRoomUI {
   private forcedDeployBanner = document.getElementById('forced-deploy-banner')!;
   private btnPassMain = document.getElementById('btn-pass-main') as HTMLButtonElement;
   private btnInvestMain = document.getElementById('btn-invest-main') as HTMLButtonElement;
+  private investTimerWrap = document.getElementById('invest-timer-wrap')!;
+  private investTimerSvg = document.getElementById('invest-timer-svg')!;
+  private investTimerArc = document.getElementById('invest-timer-arc')!;
+  private investTimerNum = document.getElementById('invest-timer-num')!;
 
   private chequeDrawer = document.getElementById('cheque-drawer')!;
   private chequeRangeLabel = document.getElementById('cheque-range-label')!;
@@ -144,6 +152,7 @@ export class PitchRoomUI {
   private dossierModal = document.getElementById('dossier-modal')!;
   private dossierTabs = document.getElementById('dossier-tabs')!;
   private dossierHeading = document.getElementById('dossier-heading')!;
+  private dossierTimerPill = document.getElementById('dossier-timer-pill')!;
   private dossierBody = document.getElementById('dossier-body')!;
   private btnCloseDossier = document.getElementById('btn-close-dossier') as HTMLButtonElement;
 
@@ -151,6 +160,9 @@ export class PitchRoomUI {
   private intelHeading = document.getElementById('intel-heading')!;
   private intelBody = document.getElementById('intel-body')!;
   private btnCloseIntel = document.getElementById('btn-close-intel') as HTMLButtonElement;
+
+  private hotDealIntroModal = document.getElementById('hot-deal-intro-modal')!;
+  private btnHotDealGotIt = document.getElementById('btn-hot-deal-got-it') as HTMLButtonElement;
 
   private rivalModal = document.getElementById('rival-modal')!;
   private rivalHeading = document.getElementById('rival-heading')!;
@@ -316,6 +328,7 @@ export class PitchRoomUI {
     this.btnCancelCloseFund.addEventListener('click', () => {
       gameAudio.playClick();
       this.closeFundModal.classList.add('hidden');
+      this.handlers.onCancelCloseFund();
     });
 
     this.btnConfirmCloseFund.addEventListener('click', () => {
@@ -447,6 +460,11 @@ export class PitchRoomUI {
       this.intelModal.classList.add('hidden');
     });
 
+    this.btnHotDealGotIt.addEventListener('click', () => {
+      gameAudio.playClick();
+      this.handlers.onDismissHotDealIntro();
+    });
+
     this.btnCloseNewsFlash.addEventListener('click', () => {
       gameAudio.playClick();
       this.newsFlashModal.classList.add('hidden');
@@ -469,6 +487,7 @@ export class PitchRoomUI {
     return (
       !this.dossierModal.classList.contains('hidden') ||
       !this.intelModal.classList.contains('hidden') ||
+      !this.hotDealIntroModal.classList.contains('hidden') ||
       !this.rivalModal.classList.contains('hidden') ||
       !this.lpWarningModal.classList.contains('hidden') ||
       !this.newsFlashModal.classList.contains('hidden') ||
@@ -563,6 +582,15 @@ export class PitchRoomUI {
         target instanceof HTMLInputElement && target.type === 'number';
 
       if (isTextInput) return;
+
+      // Dismiss First Hot Deal intro pop-up with Enter or Space
+      if (!this.hotDealIntroModal.classList.contains('hidden')) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.btnHotDealGotIt.click();
+        }
+        return;
+      }
 
       // Close Newspaper Flash with Enter or Space
       if (!this.newsFlashModal.classList.contains('hidden')) {
@@ -728,6 +756,8 @@ export class PitchRoomUI {
 
   public showTitle(): void {
     this.cancelTyping();
+    this.updateDecisionTimer(null);
+    this.setHotDealVisuals(false);
     this.titleOverlay.classList.remove('hidden');
     this.leaderboardModal.classList.add('hidden');
     this.topHud.classList.add('hidden');
@@ -735,10 +765,25 @@ export class PitchRoomUI {
     this.endOverlay.classList.add('hidden');
     this.dossierModal.classList.add('hidden');
     this.intelModal.classList.add('hidden');
+    this.hotDealIntroModal.classList.add('hidden');
     this.rivalModal.classList.add('hidden');
     this.lpWarningModal.classList.add('hidden');
     this.newsFlashModal.classList.add('hidden');
     this.closeFundModal.classList.add('hidden');
+  }
+
+  public setHotDealVisuals(isHotDeal: boolean): void {
+    this.hotDealTag.classList.toggle('hidden', !isHotDeal);
+    this.speechBubble.classList.toggle('is-hot-deal', isHotDeal);
+    this.investTimerWrap.classList.toggle('is-hot-deal', isHotDeal);
+  }
+
+  public openHotDealIntroModal(): void {
+    this.hotDealIntroModal.classList.remove('hidden');
+  }
+
+  public closeHotDealIntroModal(): void {
+    this.hotDealIntroModal.classList.add('hidden');
   }
 
   public openHomeLeaderboardModal(
@@ -846,9 +891,12 @@ export class PitchRoomUI {
   }
 
   public showGameplay(): void {
+    this.updateDecisionTimer(null);
+    this.setHotDealVisuals(false);
     this.titleOverlay.classList.add('hidden');
     this.leaderboardModal.classList.add('hidden');
     this.endOverlay.classList.add('hidden');
+    this.hotDealIntroModal.classList.add('hidden');
     this.rivalModal.classList.add('hidden');
     this.lpWarningModal.classList.add('hidden');
     this.newsFlashModal.classList.add('hidden');
@@ -883,6 +931,39 @@ export class PitchRoomUI {
 
   public hideFirstRunTip(): void {
     this.firstRunTip.classList.add('hidden');
+  }
+
+  public updateDecisionTimer(remainingSec: number | null, totalSec = 10): void {
+    if (remainingSec === null || totalSec <= 0) {
+      this.investTimerSvg.classList.add('hidden');
+      this.investTimerNum.classList.add('hidden');
+      this.investTimerWrap.classList.remove('timer-urgent');
+      this.dossierTimerPill.classList.add('hidden');
+      this.dossierTimerPill.classList.remove('timer-urgent');
+      return;
+    }
+
+    const clamped = Math.max(0, Math.min(totalSec, remainingSec));
+    const fraction = clamped / totalSec;
+    const dashOffset = ((1 - fraction) * 100).toFixed(2);
+    const displayNum = Math.max(1, Math.ceil(clamped));
+    const isUrgent = clamped <= 3;
+
+    this.investTimerSvg.classList.remove('hidden');
+    this.investTimerArc.style.strokeDashoffset = dashOffset;
+    this.investTimerNum.textContent = String(displayNum);
+    this.investTimerNum.classList.remove('hidden');
+    this.investTimerWrap.classList.toggle('timer-urgent', isUrgent);
+
+    this.dossierTimerPill.textContent = `${displayNum}s`;
+    this.dossierTimerPill.classList.remove('hidden');
+    this.dossierTimerPill.classList.toggle('timer-urgent', isUrgent);
+  }
+
+  public closeReadingModalsForTimeout(): void {
+    this.dossierModal.classList.add('hidden');
+    this.intelModal.classList.add('hidden');
+    this.closeFundModal.classList.add('hidden');
   }
 
   public renderDealChips(deal: StartupDeal): void {
@@ -1108,6 +1189,8 @@ export class PitchRoomUI {
   // =========================================================================
   private handleDeepDiveButton(): void {
     if (!this.activeDeal) return;
+    this.handlers.onPitchTypingComplete();
+    if (!this.hotDealIntroModal.classList.contains('hidden')) return;
     if (this.deepDiveStep === 0) {
       this.startDeepDiveStep(1);
     } else if (this.deepDiveStep >= 1 && this.deepDiveStep <= 3) {
@@ -1206,6 +1289,7 @@ export class PitchRoomUI {
     this.deepDiveCardOpen = false;
 
     this.dealCodename.textContent = deal.codeName;
+    this.setHotDealVisuals(Boolean(deal.isHotDeal));
 
     this.deepDiveKicker.classList.add('hidden');
     this.deepDiveModel.classList.add('hidden');
@@ -1229,9 +1313,13 @@ export class PitchRoomUI {
     this.btnInvestMain.disabled = !canAfford;
     this.forcedDeployBanner.classList.toggle('hidden', !mustInvest);
 
-    // Type out the opening pitch line with live lip-sync from founder 0
+    // Type out the opening pitch line with live lip-sync from founder 0; start hot-deal timer once done
     const openerIdx = this.nextSpeakerIdx();
-    this.typeIntoElement(this.speechText, deal.oneLiner, openerIdx);
+    this.typeIntoElement(this.speechText, deal.oneLiner, openerIdx, () => {
+      if (this.activeDeal === deal && this.currentPhase === 'pitching') {
+        this.handlers.onPitchTypingComplete();
+      }
+    });
   }
 
   public expandPitchDetails(): void {
@@ -1324,6 +1412,9 @@ export class PitchRoomUI {
 
   public setPhaseState(phase: PitchPhase): void {
     this.currentPhase = phase;
+    if (phase === 'entering') {
+      this.setHotDealVisuals(false);
+    }
     if (phase === 'lp_warning') {
       this.cancelTyping();
       this.chequeDrawer.classList.add('hidden');
@@ -1625,10 +1716,12 @@ export class PitchRoomUI {
     globalRank: SubmitGlobalRunResponse | null = null,
   ): void {
     this.cancelTyping();
+    this.setHotDealVisuals(false);
     this.topHud.classList.add('hidden');
     this.bottomDeck.classList.add('hidden');
     this.dossierModal.classList.add('hidden');
     this.intelModal.classList.add('hidden');
+    this.hotDealIntroModal.classList.add('hidden');
     this.rivalModal.classList.add('hidden');
     this.lpWarningModal.classList.add('hidden');
     this.newsFlashModal.classList.add('hidden');
@@ -1642,8 +1735,8 @@ export class PitchRoomUI {
       const current = decisions[revealedCount];
       const { deal, investedM, returnedM, effectiveMultiple } = current;
 
-      let stampText = 'PASSED';
-      let stampClass = 'stamp-pass';
+      let stampText = current.timedOut ? 'TIMED OUT' : 'PASSED';
+      let stampClass = current.timedOut ? 'stamp-fail' : 'stamp-pass';
       if (investedM > 0) {
         if (effectiveMultiple >= 8) {
           stampText = `${effectiveMultiple}x UNICORN!`;
@@ -1674,6 +1767,9 @@ export class PitchRoomUI {
       const isSpotted = metrics.spottedTwinWinnerIds.includes(deal.id);
 
       const bonusPills: string[] = [];
+      if (deal.isHotDeal) {
+        bonusPills.push(`<span class="bonus-stamp-pill stamp-hot-deal">🔥 HOT DEAL</span>`);
+      }
       if (isComeback) {
         bonusPills.push(`<span class="bonus-stamp-pill stamp-comeback">🔄 COMEBACK</span>`);
       }
@@ -1684,6 +1780,8 @@ export class PitchRoomUI {
         bonusPills.push(`<span class="bonus-stamp-pill" style="color:#d69e2e;border-color:#d69e2e;">🔥 ${runningStreak} CALLS STREAK</span>`);
       }
 
+      const hotIconPrefix = deal.isHotDeal ? '🔥 ' : '';
+
       this.endOverlay.innerHTML = `
         <div class="px-box reveal-card">
           <div class="newspaper-masthead">
@@ -1691,7 +1789,7 @@ export class PitchRoomUI {
             <div class="newspaper-sub">${safeFund} • ${deal.countryFlag} ${deal.year}</div>
           </div>
           <div class="reveal-top-row">
-            <div class="reveal-meta">${deal.codeName} → <b>${deal.realName}</b></div>
+            <div class="reveal-meta">${hotIconPrefix}${deal.codeName} → <b>${deal.realName}</b></div>
             <div class="reveal-stamp ${stampClass}">${stampText}</div>
           </div>
           ${bonusPills.length > 0 ? `<div class="bonus-stamps-row">${bonusPills.join('')}</div>` : ''}
@@ -1745,6 +1843,11 @@ export class PitchRoomUI {
       metrics.lpOverruleCount > 0
         ? `Overruled your LPs ${metrics.lpOverruleCount} ${metrics.lpOverruleCount === 1 ? 'time' : 'times'}. ${metrics.lpOverruleCount === 1 ? 'That bet' : 'Those bets'} returned ${(metrics.lpOverruleMoic ?? 0).toFixed(1)}x.`
         : 'Overruled your LPs 0 times.';
+    const hotDealsLabel =
+      `Hot deals: backed ${metrics.hotDealsBackedCount} of ${metrics.hotDealsTotalCount}, returned ${metrics.hotDealsMoic.toFixed(1)}x` +
+      (metrics.hotDealsTimedOutCount > 0
+        ? `. Missed on the clock: ${metrics.hotDealsTimedOutCount}`
+        : '');
 
     const comebackSet = new Set(metrics.comebackDealIds);
     const spottedSet = new Set(metrics.spottedTwinWinnerIds);
@@ -1763,12 +1866,15 @@ export class PitchRoomUI {
     const dealRowsHtml = decisions
       .map((d) => {
         const badges: string[] = [];
+        if (d.deal.isHotDeal) badges.push('🔥');
         if (comebackSet.has(d.deal.id)) badges.push('🔄');
         if (spottedSet.has(d.deal.id)) badges.push('👁️');
         const badgeStr = badges.length > 0 ? ` ${badges.join('')}` : '';
         const status =
           d.investedM === 0
-            ? `Pass (${d.deal.exitMultiple}x)`
+            ? d.timedOut
+              ? `Timed out (${d.deal.exitMultiple}x)`
+              : `Pass (${d.deal.exitMultiple}x)`
             : `${formatUsd(d.investedM)} → ${formatUsd(d.returnedM)} (${d.effectiveMultiple}x)`;
         return `<div class="lb-row"><span>${d.deal.countryFlag} <b>${d.deal.realName}</b>${badgeStr}</span><span>${status}</span></div>`;
       })
@@ -1860,6 +1966,10 @@ export class PitchRoomUI {
           <div class="metric-tile" style="grid-column:1 / -1;">
             <div>ONE THAT GOT AWAY</div>
             <div class="metric-val" style="font-size:11px;">${missedLabel}</div>
+          </div>
+          <div class="metric-tile" style="grid-column:1 / -1;">
+            <div>🔥 HOT DEALS</div>
+            <div class="metric-val" style="font-size:11px;">${hotDealsLabel}</div>
           </div>
           <div class="metric-tile" style="grid-column:1 / -1;">
             <div>LP RELATIONS</div>

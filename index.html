@@ -584,7 +584,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 4px 6px;
       font-size: 11px;
       font-weight: 700;
       color: var(--accent-teal);
@@ -593,6 +594,7 @@
     .speaker-tags {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 4px;
       flex-shrink: 0;
     }
@@ -602,6 +604,29 @@
       color: #f6d57a;
       padding: 2px 6px;
       font-size: 10px;
+    }
+
+    .hot-deal-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #9b1c1c;
+      color: #ffe89e;
+      border: 2px solid #ff8c42;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      box-shadow: 0 0 6px rgba(255, 120, 40, 0.55);
+    }
+
+    #speech-bubble.is-hot-deal {
+      border-color: #c05621;
+      box-shadow:
+        inset -3px -3px 0 #d4c3a1,
+        inset 3px 3px 0 #fffaf0,
+        0 0 12px rgba(255, 115, 36, 0.35),
+        0 4px 0 rgba(16, 10, 8, 0.55);
     }
 
     .deep-dive-kicker {
@@ -821,6 +846,156 @@
       min-height: 52px;
       font-size: 14px;
       letter-spacing: 0.4px;
+    }
+
+    /* 10-SECOND DECISION TIMER RING AROUND INVEST BUTTON */
+    .invest-timer-wrap {
+      position: relative;
+      display: flex;
+      width: 100%;
+    }
+
+    .invest-timer-wrap > #btn-invest-main {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .invest-timer-svg {
+      position: absolute;
+      inset: -4px;
+      width: calc(100% + 8px);
+      height: calc(100% + 8px);
+      pointer-events: none;
+      z-index: 2;
+      overflow: visible;
+    }
+
+    .invest-timer-track {
+      fill: none;
+      stroke: rgba(16, 11, 14, 0.72);
+      stroke-width: 4.5px;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .invest-timer-arc {
+      fill: none;
+      stroke: #ffe08a;
+      stroke-width: 4.5px;
+      stroke-linecap: square;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 0;
+      vector-effect: non-scaling-stroke;
+      filter: drop-shadow(0 0 3px rgba(255, 224, 138, 0.65));
+      transition: stroke 0.12s ease;
+    }
+
+    .invest-timer-wrap.timer-urgent .invest-timer-arc {
+      stroke: #ff4757;
+      filter: drop-shadow(0 0 5px rgba(255, 71, 87, 0.9));
+    }
+
+    .invest-timer-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      padding: 2px 5px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      background: rgba(16, 11, 14, 0.88);
+      color: #ffe08a;
+      border: 2px solid #ffe08a;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .invest-timer-wrap.timer-urgent .invest-timer-num {
+      background: #9b1c1c;
+      color: #fff6f5;
+      border-color: #ff8787;
+      animation: timerUrgentPulse 0.45s ease-in-out infinite alternate;
+    }
+
+    .dossier-timer-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      padding: 4px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: #231917;
+      color: #ffe08a;
+      border: 2px solid var(--accent-gold);
+    }
+
+    .dossier-timer-pill.timer-urgent {
+      background: #9b1c1c;
+      color: #fff6f5;
+      border-color: #ff6b6b;
+      animation: timerUrgentPulse 0.45s ease-in-out infinite alternate;
+    }
+
+    @keyframes timerUrgentPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .invest-timer-wrap.is-hot-deal #btn-invest-main {
+      box-shadow:
+        inset -2px -3px 0 rgba(0, 0, 0, 0.18),
+        inset 2px 2px 0 rgba(255, 255, 255, 0.55),
+        0 0 10px 2px rgba(255, 126, 41, 0.72),
+        0 0 20px 3px rgba(255, 78, 32, 0.38),
+        0 3px 0 #1c120f;
+      animation: hotDealFlameGlow 1.35s ease-in-out infinite alternate;
+    }
+
+    @keyframes hotDealFlameGlow {
+      from {
+        box-shadow:
+          inset -2px -3px 0 rgba(0, 0, 0, 0.18),
+          inset 2px 2px 0 rgba(255, 255, 255, 0.55),
+          0 0 8px 1px rgba(255, 138, 48, 0.6),
+          0 0 16px 2px rgba(255, 82, 32, 0.28),
+          0 3px 0 #1c120f;
+      }
+      to {
+        box-shadow:
+          inset -2px -3px 0 rgba(0, 0, 0, 0.18),
+          inset 2px 2px 0 rgba(255, 255, 255, 0.55),
+          0 0 14px 3px rgba(255, 118, 36, 0.88),
+          0 0 24px 5px rgba(255, 68, 28, 0.48),
+          0 3px 0 #1c120f;
+      }
+    }
+
+    #hot-deal-intro-modal {
+      z-index: 48;
+    }
+
+    .hot-deal-intro-body {
+      background: var(--panel-paper);
+      border: 2px solid #c05621;
+      border-left: 5px solid #e05a2b;
+      padding: 10px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    .stamp-hot-deal {
+      color: #c05621;
+      border-color: #e05a2b;
+      background: #fff4e6;
     }
 
     /* CHEQUE SLIDER DRAWER (opens on Invest) */
@@ -1672,6 +1847,7 @@
             <div class="speaker-header">
               <span id="speaker-name">Founders</span>
               <div class="speaker-tags">
+                <span id="hot-deal-tag" class="hot-deal-tag hidden">🔥 HOT DEAL</span>
                 <span id="deal-codename" class="deal-tag">Project Bazaar</span>
               </div>
             </div>
@@ -1754,9 +1930,16 @@
               <button id="btn-pass-main" class="px-btn px-btn-red big-decision-btn" type="button">
                 Pass <span class="kbd-hint">←</span>
               </button>
-              <button id="btn-invest-main" class="px-btn px-btn-green big-decision-btn" type="button">
-                Invest <span class="kbd-hint">→</span>
-              </button>
+              <div id="invest-timer-wrap" class="invest-timer-wrap">
+                <svg id="invest-timer-svg" class="invest-timer-svg hidden" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                  <rect class="invest-timer-track" x="1" y="1" width="98" height="38" rx="3" ry="3" pathLength="100"></rect>
+                  <rect id="invest-timer-arc" class="invest-timer-arc" x="1" y="1" width="98" height="38" rx="3" ry="3" pathLength="100"></rect>
+                </svg>
+                <button id="btn-invest-main" class="px-btn px-btn-green big-decision-btn" type="button">
+                  <span>Invest <span class="kbd-hint">→</span></span>
+                  <span id="invest-timer-num" class="invest-timer-num hidden" aria-live="off">10</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1813,7 +1996,10 @@
           <div class="folder-body-box">
             <div class="dossier-title">
               <span id="dossier-heading">FOUNDER PROFILES</span>
-              <button id="btn-close-dossier" class="px-btn px-btn-red" style="min-height:44px;padding:6px 12px;font-size:11px;" type="button">CLOSE</button>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <span id="dossier-timer-pill" class="dossier-timer-pill hidden">10s</span>
+                <button id="btn-close-dossier" class="px-btn px-btn-red" style="min-height:44px;padding:6px 12px;font-size:11px;" type="button">CLOSE</button>
+              </div>
             </div>
             <div id="dossier-body"></div>
           </div>
@@ -1828,6 +2014,21 @@
             <button id="btn-close-intel" class="px-btn px-btn-gold" style="min-height:44px;padding:6px 12px;font-size:11px;" type="button">GOT IT</button>
           </div>
           <div id="intel-body" style="font-size:12px;line-height:1.4;"></div>
+        </div>
+      </div>
+
+      <!-- FIRST HOT DEAL INTRO MODAL -->
+      <div id="hot-deal-intro-modal" class="modal-backdrop hidden interactive">
+        <div class="px-box modal-card">
+          <div class="dossier-title">
+            <span style="color:#c05621;">🔥 HOT DEAL</span>
+          </div>
+          <div class="hot-deal-intro-body">
+            🔥 Hot deal. Other funds want in, so you only get 10 seconds to decide once the pitch ends. Hot deals aren't always winners.
+          </div>
+          <button id="btn-hot-deal-got-it" class="px-btn px-btn-gold" style="width:100%;" type="button">
+            Got it
+          </button>
         </div>
       </div>
 

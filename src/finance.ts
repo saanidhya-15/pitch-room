@@ -567,12 +567,12 @@ export function scoreInvestorStyles(
           dealsCount) *
         100
       : 0;
-  const fillScore = rampScore(avgRoundFillPct, 52, 95, 1.25);
+  const fillScore = rampScore(avgRoundFillPct, 62, 98, 1.35);
   const bigChequeScore = rampScore(
     largestChequePct,
-    isFullFund ? 4.5 : 8,
-    isFullFund ? 14 : 23,
-    1.05,
+    isFullFund ? 12 : 20,
+    isFullFund ? 28 : 42,
+    1.15,
   );
   const allInScore =
     dealsCount > 0
@@ -581,19 +581,19 @@ export function scoreInvestorStyles(
 
   // 2. The Spray and Pray: many deals scaled to fund size
   const sprayFloor = isFullFund ? 15 : 9;
-  const sprayFull = isFullFund ? 26 : 16;
+  const sprayFull = isFullFund ? 24 : 15;
   const sprayScore = rampScore(dealsCount, sprayFloor, sprayFull, 1.2);
 
-  // 3. The Sniper: concentrated 4–6 (Quick) or 5–8 (Full) disciplined high-conviction cheques
+  // 3. The Sniper: concentrated 4–6 (Quick) or 6–10 (Full) disciplined high-conviction cheques
   let sniperScore = 0;
-  const sniperMinDeals = isFullFund ? 5 : 4;
-  const sniperMaxDeals = isFullFund ? 8 : 6;
+  const sniperMinDeals = isFullFund ? 6 : 4;
+  const sniperMaxDeals = isFullFund ? 10 : 6;
   if (dealsCount >= sniperMinDeals && dealsCount <= sniperMaxDeals) {
     let chequeFitSum = 0;
     for (const d of invested) {
       const fillPct = (d.investedM / Math.max(0.05, d.deal.roundSizeM)) * 100;
       const sharePct = (d.investedM / startingFundM) * 100;
-      const minShare = isFullFund ? 4 : 8;
+      const minShare = isFullFund ? 7 : 13;
       if (fillPct >= 65 || sharePct >= minShare) {
         chequeFitSum += 1;
       } else if (fillPct >= 45) {
@@ -601,7 +601,7 @@ export function scoreInvestorStyles(
       }
     }
     const avgFit = chequeFitSum / dealsCount;
-    sniperScore = clampScore(Math.pow(avgFit, 1.4) * 100);
+    sniperScore = clampScore(Math.pow(avgFit, 1.35) * 100);
   }
 
   // 4 & 5. Rival Term Sheet Styles (require at least 2 rival term sheets with a choice)
@@ -613,19 +613,19 @@ export function scoreInvestorStyles(
   ).length;
   const rivalChoices = matchedOrTopped + walkedAway;
   const rivalWeight =
-    rivalChoices >= 4 ? 1 : rivalChoices === 3 ? 0.92 : rivalChoices === 2 ? 0.72 : 0;
+    rivalChoices >= 4 ? 1 : rivalChoices === 3 ? 0.90 : rivalChoices === 2 ? 0.68 : 0;
 
   const fomoScore =
     rivalWeight > 0
       ? clampScore(
-          rampScore((matchedOrTopped / rivalChoices) * 100, 55, 100, 1.45) *
+          rampScore((matchedOrTopped / rivalChoices) * 100, 62, 100, 1.55) *
             rivalWeight,
         )
       : 0;
   const priceHawkScore =
     rivalWeight > 0
       ? clampScore(
-          rampScore((walkedAway / rivalChoices) * 100, 45, 100, 1.25) *
+          rampScore((walkedAway / rivalChoices) * 100, 48, 100, 1.25) *
             rivalWeight,
         )
       : 0;
@@ -636,7 +636,7 @@ export function scoreInvestorStyles(
   const hitRate = hitRatePct / 100;
   const whispererProduct = openRate * hitRate * 100;
   const whispererScore =
-    dealsCount > 0 ? rampScore(whispererProduct, 15, 58, 1.05) : 0;
+    dealsCount > 0 ? rampScore(whispererProduct, 14, 52, 1.0) : 0;
 
   // 7 & 8. Geography
   const indiaInvestedM = invested
@@ -650,10 +650,10 @@ export function scoreInvestorStyles(
 
   const geoDealWeight = dealsCount >= 3 ? 1 : dealsCount === 2 ? 0.75 : 0;
   const globetrotterScore = clampScore(
-    rampScore(nonIndiaPct, 68, 94, 1.35) * geoDealWeight,
+    rampScore(nonIndiaPct, 72, 95, 1.4) * geoDealWeight,
   );
   const homeTurfScore = clampScore(
-    rampScore(indiaPct, 35, 68, 1.1) * geoDealWeight,
+    rampScore(indiaPct, 40, 72, 1.15) * geoDealWeight,
   );
 
   // 9. The Sector Specialist
@@ -673,7 +673,7 @@ export function scoreInvestorStyles(
     maxSectorPct = (maxSectorM / totalInvestedM) * 100;
   }
   const sectorScore =
-    dealsCount >= 2 ? rampScore(maxSectorPct, 20, 48, 1.0) : 0;
+    dealsCount >= 2 ? rampScore(maxSectorPct, 22, 50, 1.05) : 0;
 
   // 10. The Picky One
   const passedCount = decisions.filter(
@@ -681,7 +681,7 @@ export function scoreInvestorStyles(
   ).length;
   const passPct = pitchesSeen > 0 ? (passedCount / pitchesSeen) * 100 : 0;
   const pickyScore =
-    pitchesSeen >= 6 ? rampScore(passPct, 52, 80, 1.2) : 0;
+    pitchesSeen >= 6 ? rampScore(passPct, 52, 78, 1.15) : 0;
 
   const rawScores: Record<StyleId, number> = {
     all_in: allInScore,
@@ -837,6 +837,16 @@ export function computePortfolioMetrics(
       overruleInvested > 0 ? round1(overruleReturned / overruleInvested) : 0;
   }
 
+  const hotDeals = decisions.filter((d) => Boolean(d.deal.isHotDeal));
+  const hotDealsTotalCount = hotDeals.length;
+  const backedHotDeals = hotDeals.filter((d) => d.investedM > 0);
+  const hotDealsBackedCount = backedHotDeals.length;
+  const hotInvestedM = backedHotDeals.reduce((s, d) => s + d.investedM, 0);
+  const hotReturnedM = backedHotDeals.reduce((s, d) => s + d.returnedM, 0);
+  const hotDealsMoic =
+    hotInvestedM > 0 ? round1(hotReturnedM / hotInvestedM) : 0;
+  const hotDealsTimedOutCount = hotDeals.filter((d) => Boolean(d.timedOut)).length;
+
   const archetype = determineArchetype(decisions, moic, hitRatePct, startingFundM, rng);
 
   return {
@@ -860,6 +870,10 @@ export function computePortfolioMetrics(
     oneThatGotAway,
     lpOverruleCount,
     lpOverruleMoic,
+    hotDealsTotalCount,
+    hotDealsBackedCount,
+    hotDealsMoic,
+    hotDealsTimedOutCount,
     archetype,
   };
 }

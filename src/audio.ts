@@ -389,6 +389,26 @@ class PitchRoomAudio {
     osc.stop(t + 0.13);
   }
 
+  public playTimerTick(urgent = false): void {
+    const rig = this.getCtxAndOut();
+    if (!rig) return;
+    const { ctx, out } = rig;
+    const t = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(urgent ? 1040 : 880, t);
+    osc.frequency.exponentialRampToValueAtTime(urgent ? 640 : 540, t + 0.032);
+    gain.gain.setValueAtTime(urgent ? 0.11 : 0.085, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.038);
+
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(t);
+    osc.stop(t + 0.042);
+  }
+
   public playFanfare(): void {
     const rig = this.getCtxAndOut();
     if (!rig) return;
